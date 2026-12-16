@@ -1,0 +1,12 @@
+name = "NewtonProofs"
+version = "1.0.0"
+defaultTargets = ["NewtonProofs"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "c44e0c8ee63ca166450922a373c7409c5d26b00b"
+
+[[lean_lib]]
+name = "NewtonProofs"
+roots = ["Accounting", "Adaptive", "Bias", "Blocks", "BoundedCube", "CarrySum", "Channel", "Compression", "ContextLaw", "Coordinates", "Cost", "Counts", "Energy", "Erasure", "EulerParity", "Exponent", "Families", "Fixed", "FixedRanks", "Forward", "Full", "Greedy", "Growth", "Guarded", "Initial", "Layout", "Machines", "Newton", "Odd", "PacketCRT", "Pair", "Period", "Prefix", "Ranks", "Replication", "Restricted", "Scales", "Scan", "Separation", "Sharp", "Sieve", "Span", "Sparse", "Syndromes", "TailBudget", "Transfer", "Wheel", "Zeta"]

@@ -1,0 +1,53 @@
+A article / S supplement,Statement,Check scope,Lean lemmas (limited to their hypotheses),Evidence or boundary
+A1.1,Transfer overview,external estimates,"certificate, noFeedback",Section 6 proof and cited costs
+A2.1,Zeta involution,finite cube Lean proof,"linear, involution","recursive representation, no infinite sequence equivalence in Lean"
+A3.1,Sparse Newton code,partial,"recover, certificate","extras.txt, Reed-Muller distance assumed in formal layer"
+A3.2,Odd moments,finite,none,extras.txt and example.txt
+A3.3,Indispensable rows,partial,indispensable,"verify_row_necessity.py.txt, Roth and Benedek for bounded weight"
+A3.4,Exact pair,partial,adaptive,"local orientation step, exhaustive pairs through width 7"
+A3.5,Adaptive thresholds,partial,"forcedPath, samePath","adaptive.txt, minimax through width 3 and witnesses through width 8"
+A5.1,Wheel sizing,partial,radixSize,"audit.txt, prime existence and estimates on paper"
+A5.2,One-deletion sharpness,paper,none,limit along Pq minus one
+A6.1,Word enumeration,external estimates,"certificate, carry, noFeedback",finite implementations differ
+A6.2,Classical estimate,external estimates,none,"recomputed expressions, no gate certification"
+A6.3,General transfer,external estimates,"recover, certificate",construction and costs on paper
+A6.4,Proxy minimum,paper,proxy,"order step only, not an algorithm lower bound"
+A7.1,Coordinate completion,partial,systematic,"audit.txt, probes.jsonl, linear inverse assumed in Lean"
+S2.1,Zeta involution,finite cube Lean proof,"linear, involution",see A2.1
+S2.2,Odd split,paper,none,finite sequence data
+S2.3,Odd families,paper,none,submask argument
+S3.1,CRT recurrence,finite,none,audit.txt through 511
+S3.2,Scale recursion,finite,none,"audit.txt, both paths"
+S4.1,Cyclotomic spectrum,finite,none,"verify_modular_theorems.py.txt, 7 wheels"
+S4.2,Wheel ranks,finite,none,126 tests
+S5.1,Replication,partial,"obstruct, highDivisor, preserve","audit.txt, power congruences external to Lean"
+S5.2,Anchored cubes,paper,preserve,deduced from S5.1
+S5.3,Infinite extension,paper,none,induction and order bound
+S6.1,Masked replication,paper,none,Cartesian extension
+S6.2,Minimum invariance,paper,none,restriction and extension
+S7.1,Digit identity,paper,none,recursive split related to zeta
+S7.2,Span equality,paper,none,linearity and lower triangular change
+S7.3,Depthwise rank,finite,none,audit.txt through depth six
+S7.4,Separation,external theorem,none,Dirichlet and CRT
+S7.5,Prime ranks,finite,none,"audit.txt, analytic separation on paper"
+S7.6,Cardinality,finite,none,audit.txt
+S7.7,Odd ranks,finite,none,audit.txt
+S7.8,Nonautomaticity,external theorem,none,kernel criterion and Christol
+S8.1,Odd density,open conjecture,none,no proof claimed
+S8.2,Minimum partition,finite certificate,none,"verify_certificate.py.txt, 91 pair witnesses"
+S9.1,Complete layers,finite,none,"extras.txt, Reed-Muller distance"
+S9.2,Restricted coordinates,partial,systematic,"audit.txt, full rank special case"
+S9.3,Marking projection,finite,erase,"bit cancellation only, markings.txt"
+S9.4,Encoded sieve,finite,none,stream.txt separate production implementation
+S10.1,Erasure obstruction,paper,none,kernel argument
+S10.2,Contraction,finite,none,historical state checks and extras.txt
+S10.3,CRT distribution,finite,none,context_law.py in quick.txt
+S10.4,Six-bit code,finite,none,sparse_rows.py in quick.txt
+S11.1,Indispensable rows,partial,indispensable,see A3.3
+S11.2,Exact pair,partial,adaptive,see A3.4
+S16.1,Residue slicing,partial,"carry, middle, superpose, worked",example.txt and quick.txt
+S16.2,Two-dimensional transform,finite,middle,"circuit.txt and newverify.txt, interpolation on paper"
+S16.3,Boundary corrections,partial,"floorStep, losses, window, prune","audit.txt, local floor law supplied to losses"
+S18.1,Carried phases,finite,none,markings.txt and stream.txt
+S19.1,Bounded carry,finite,none,"extras.txt, 231 cases"
+S19.2,Parallel placement,finite,none,39 cases and full billion streams

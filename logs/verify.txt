@@ -1,0 +1,4 @@
+python3 bulk_newton.py --verify
+{"certified bucket tests": 1000, "carryless products": 120, "gmp products": 120, "NTT products": 3, "exact count boundaries": 262, "prime configurations": 42, "2d prime configurations": 8}
+python3 crt2d.py
+{'field products': 40, 'geometric roundtrips': 80, '2d pairs rectangles': 36, '2d grouped rectangles': 36}

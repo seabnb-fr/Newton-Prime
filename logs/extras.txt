@@ -1,0 +1,26 @@
+period_packets 10141675450907
+mean_width 4.35281011206605
+probabilities [0.0001645899, 0.0047790975, 0.0438762674, 0.1723628839, 0.3243043597, 0.301904058, 0.1318091052, 0.0207996383, 0.0]
+exact_counts [1669217760, 48468056160, 444978863880, 1748048428720, 3288989563890, 3061812973422, 1336765166275, 210943180800, 0]
+reduction 0.4558987359917438
+73 [2203, 2207, 2209, 2213]
+74 [2221, 2237, 2239, 2243]
+75 [2251, 2267, 2269, 2273, 2279]
+76 [2281, 2287, 2293, 2297, 2309]
+77 [2311, 2333, 2339]
+78 [2341, 2347, 2351, 2357]
+79 [2371, 2377, 2381, 2383, 2389, 2393, 2399]
+s=1 exact_weight=False rows=4 solutions=3 example=(7, 9, 11, 14)
+s=1 exact_weight=True rows=3 solutions=1 example=(7, 13, 14)
+s=2 exact_weight=False rows=7 solutions=108 example=(0, 3, 7, 8, 11, 13, 14)
+s=2 exact_weight=True rows=6 solutions=69 example=(0, 6, 7, 9, 11, 14)
+s=3 exact_weight=False rows=7 solutions=36 example=(3, 5, 6, 8, 9, 11, 14)
+s=3 exact_weight=True rows=6 solutions=12 example=(3, 5, 6, 8, 13, 14)
+s=4 exact_weight=False rows=8 solutions=576 example=(0, 3, 5, 6, 8, 9, 11, 14)
+s=4 exact_weight=True rows=7 solutions=432 example=(0, 3, 5, 6, 8, 9, 11)
+Unrestricted 6-bit linear sketch row masks: [3, 12, 20, 37, 69, 133]
+Combinations in original K order: [32, 34, 221, 93, 44, 103]
+231 overflow cases passed
+39 parallel cases passed
+Counter({'certificate states': 622128, 'sparse supports': 521812, 'Newton to odd-moment tests': 2700}) Counter({'context state tests': 60320})
+quadratic list 1077871

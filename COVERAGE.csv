@@ -1,0 +1,55 @@
+A article / S supplement,Statement,Check scope,Lean lemmas (limited to their hypotheses),Evidence or boundary
+A1.1,Transfer overview,partial,"EulerParity.parityFromNorm, EulerParity.fromNorm, Channel.split, Syndromes.encoding, Certified.exactCount, CarrySum.convolution, Growth.theta, TailBudget.fallback",The odd moment model derives parity from the integer norm-count input. Direct finite sums specify values. Uniform arithmetic implementation and complete costs remain external.
+A2.1,Zeta involution,Lean,"Binary.add, Binary.inv, Replication.expand, Newton.involution",Binary recursion and finite sets of bit positions. The link to the submask sum is explicit.
+A3.1,Sparse Newton code,Lean,"Moments.distance, Moments.padded, Transfer.oneSided",Arbitrary injection into complemented masks. Includes capped degree and one-sided decoding.
+A3.2,Odd moments,Lean core,"Compression.codeCorrect, Compression.throughRows, Compression.oddInjective",Independent binary label vectors and injective nonempty masks. All odd exponents below 2R and the capped degree bound. Field storage and optional affine offset not implemented.
+A3.3,Indispensable rows,Lean core,"Moments.fixedBound, Moments.fixedExact, Moments.layerCount",Positive effective weight in dyadic intervals. No separately packaged exact-weight endpoint count.
+A3.4,Exact pair,Lean,"Moments.exactOne, Moments.exactTwo, Moments.leaves",Optimal deterministic row queries. Leaf bound applies to arbitrary binary responses.
+A3.5,Adaptive thresholds,Lean,"Moments.threshold, Moments.atMostTwo",IsLeast for decision trees with an unknown weight bound.
+A5.1,Wheel sizing,partial,Wheel.near,"Real X at least 15. Includes squarefreeness, prime factors and size. Residue density asymptotics excluded."
+A5.2,One-deletion sharpness,Lean,Wheel.sharp,Arbitrarily large counterexamples to every larger constant.
+A6.1,Word enumeration,partial,"EulerParity.parityFromNorm, EulerParity.fromNorm, Channel.split, Syndromes.encoding, Certified.exactCount, CarrySum.convolution, Growth.theta, TailBudget.fallback",The odd moment model derives parity from the integer norm-count input. Direct finite sums specify values. Uniform arithmetic implementation and complete costs remain external.
+A6.2,Classical estimate,conditional cost theorem,"Exponent.dimensions, Exponent.choose, Exponent.levels, Exponent.classicalBound, Exponent.exponent, Exponent.versusSeven, TailBudget.sizeHypothesis, TailBudget.room, TailBudget.fallback","Includes fallback algebra and log growth. Interval estimate, depth, volume, per-level arithmetic and remaining work are inputs."
+A6.3,General transfer,partial,"EulerParity.parityFromNorm, EulerParity.fromNorm, Channel.split, Syndromes.encoding, Certified.exactCount, CarrySum.convolution, Growth.theta, TailBudget.fallback",The odd moment model derives parity from the integer norm-count input. Direct finite sums specify values. Uniform arithmetic implementation and complete costs remain external.
+A6.4,Proxy minimum,Lean lower bound,"Cost.count, Cost.proxy",Explicit Cc/4 constant under the tail budget. Matching asymptotic upper estimate separate.
+A7.1,Coordinate completion,Lean,"Coordinates.upper, Coordinates.lower",Coordinate selection from the kernel plus arbitrary binary tree lower bound on the zero fibre.
+S2.1,Zeta involution,Lean,"Binary.add, Binary.inv, Replication.expand, Newton.involution",Binary recursion and finite sets of bit positions. The link to the submask sum is explicit.
+S2.2,Odd split,Lean,Full.split,Even and odd formulas.
+S2.3,Odd families,Lean,"Families.unitFamily, Families.fiveFamily, Families.threeFamily",All three explicit families for the stated index ranges.
+S3.1,CRT recurrence,partial,"Scales.expansion, Scales.correctWindow, Scales.advance",Divisor expansion indexed by subsets of primes and the exact upper window. Explicit CRT reindexing and pruning not formalized.
+S3.2,Scale recursion,Lean core,"Scales.phase, Scales.doubled, Scales.join",Dyadic shift and addition of wheel factors under the product transported by Z.
+S4.1,Cyclotomic spectrum,finite,none,"verify_modular_theorems.py.txt, 7 wheels"
+S4.2,Wheel ranks,finite,none,126 tests
+S5.1,Replication,Lean,"Replication.replicate, Replication.anchored",Bit-position sets and prime submask preservation. Recursive construction.
+S5.2,Anchored cubes,Lean,"Replication.replicate, Replication.anchored",Bit-position sets and prime submask preservation. Recursive construction.
+S5.3,Infinite extension,Lean,"BoundedCube.divides, BoundedCube.positions, BoundedCube.bounded, Replication.replicate",Quantitative choice for any E at least two with 2^E above the bound. Infinite extension by recursion.
+S6.1,Masked replication,Lean core,"Blocks.liftCount, Blocks.replicateSize, Replication.anchored",Cartesian-product representation using disjoint low and high bit coordinates.
+S6.2,Minimum invariance,Lean,Blocks.sameBudgets,"Equality of attainable upper budgets for every pointwise multiplicity policy. Includes ordinary covers, partitions and XOR."
+S7.1,Digit identity,Lean,Binary.digit,Transformed row identity.
+S7.2,Span equality,Lean,"Equivalence.transport, Equivalence.rank, Equivalence.window","Arbitrary depth sets, with finite columns modeled by restriction to Fin N."
+S7.3,Depthwise rank,Lean,"Equivalence.transport, Equivalence.rank, Equivalence.window","Arbitrary depth sets, with finite columns modeled by restriction to Fin N."
+S7.4,Separation,Lean,"Arithmetic.separation, Arithmetic.independent",Uses the Mathlib proof of Dirichlet. Coefficients over ZMod 2.
+S7.5,Prime ranks,Lean,"Full.fixedPrime, Full.cumulativePrime, Full.singleRank, Full.throughOne",Full prime indicator and transform. Depth zero cumulative equals the singleton depth set.
+S7.6,Cardinality,Lean,"Full.fixedPrime, Full.cumulativePrime",Exact cardinalities for depth at least two.
+S7.7,Odd ranks,Lean,"Ranks.oddIndependent, Ranks.fixed, Ranks.cumulative",Both odd components at every depth.
+S7.8,Nonautomaticity,partial,"Full.infiniteKernel, Full.aperiodic, Full.oddAperiodic, Automata.impossible",Zero-padded least-significant-digit first model. No formal Christol implication.
+S8.1,Odd density,open conjecture,"Bias.densityLimit, Energy.telescope, Energy.bound, Energy.density",Equivalence and a second-moment sufficient condition proved. Uniform second-moment bound and cancellation unproved.
+S8.2,Minimum partition,finite certificate,none,"verify_certificate.py.txt, 91 pair witnesses"
+S9.1,Complete layers,Lean core,"Moments.distance, Moments.fixedBound",Complete layers via the minimal fixed set.
+S9.2,Restricted coordinates,Lean core,"Moments.restricted, Moments.optimalWidth, Greedy.basis",Generic greedy selection for any separating sequence of linear rows.
+S9.3,Marking projection,Lean,"Packets.update, Packets.compose, Packets.idem, Packets.commute, Packets.rank",For any invertible binary map. A set of exclusions represents the combined projection.
+S9.4,Encoded sieve,partial,"Sieve.correct, Sieve.invariant, Sieve.packet",Recursive sieve and encoded marking. Assumes complete visit list. No wheel scheduler or presieve exception implementation.
+S10.1,Erasure obstruction,Lean,"Packets.obstruction, Packets.noCompression",Arbitrary erasure transitions on linear measurements.
+S10.2,Contraction,Lean core,"Packets.nested, Packets.update, Greedy.basis, Greedy.states, Greedy.optimal","Variable-dimension composition, basis selection and exact total storage for independent states."
+S10.3,CRT distribution,Lean,"PacketCRT.bijection, PacketCRT.distribution, ContextLaw.generating, ContextLaw.totalWidth, ContextLaw.convolution","Pairwise coprime moduli coprime to 30. Exact distribution, unnormalized mean and intersection law."
+S10.4,Six-bit code,finite,none,sparse_rows.py in quick.txt
+S11.1,Indispensable rows,Lean core,"Moments.fixedBound, Moments.fixedExact, Moments.layerCount",Positive effective weight in dyadic intervals. No separately packaged exact-weight endpoint count.
+S11.2,Exact pair,Lean,"Moments.exactOne, Moments.exactTwo, Moments.leaves",Optimal deterministic row queries. Leaf bound applies to arbitrary binary responses.
+S16.1,Residue slicing,partial,"CarrySum.split, CarrySum.convolution, Newton.middle, Newton.superpose",Weighted slice identity on finite arrays. Fast CRT implementation costs excluded.
+S16.2,Two-dimensional transform,finite,middle,"circuit.txt and newverify.txt, interpolation on paper"
+S16.3,Boundary corrections,partial,"floorStep, losses, window, prune","audit.txt, local floor law supplied to losses"
+S18.1,Carried phases,partial,"Sieve.correct, Sieve.invariant, Sieve.packet",Recursive sieve and encoded marking. Assumes complete visit list. No wheel scheduler or presieve exception implementation.
+S19.1,Bounded carry,Lean core,Layout.turn,All offsets 1 through 29. Packet bound and cursor advance.
+S19.2,Parallel placement,Lean core,"Layout.positions, Layout.sorted",Prefix placement and global order for ordered disjoint lists. No concurrency semantics.
+Reference,Guarded enumeration,Lean,"Certified.guardEq, Certified.allGuesses, Certified.unconditional",Executable reference for every N. Uses independent sieving throughout. Separate from the fast algorithm.
+S2-period,Dyadic periods and odd recurrence,Lean,"Period.transform, Period.finite, Period.oddBoth",Both bits recur. Natural density remains conjectural.

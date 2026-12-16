@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying research article when using this software."
+type: software
+title: "Prime Enumeration with Binary Newton Measurements and Near-Primorial Blocks"
+authors:
+  - family-names: Nersissian
+    given-names: Tigran
+    orcid: "https://orcid.org/0009-0001-8755-7412"
+version: "5.0"
+keywords:
+  - prime enumeration
+  - sparse recovery
+  - Boolean zeta transform
+  - computational number theory

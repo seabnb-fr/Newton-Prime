@@ -1,0 +1,6 @@
+dyadic CRT and factor paths up to 511 OK
+depth and cumulative ranks, cardinalities through depth 6, 512 columns OK
+high-bit replication: all 24 sets of congruence certificates OK
+near-primorial tests OK
+coordinate completion and guarded rank bypass OK
+15 bucket comparisons with reference, signed update totals matched

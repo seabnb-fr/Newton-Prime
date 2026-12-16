@@ -1,0 +1,3 @@
+Single-row cube witnesses: 502
+Exact-weight padded witnesses: 39021
+Full first+second-row pair decoding checked through w=7

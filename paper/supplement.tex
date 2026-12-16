@@ -1,0 +1,1367 @@
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\theHsection}{supp.\arabic{section}}
+\renewcommand{\theHtheorem}{supp.\arabic{section}.\arabic{theorem}}
+\setcounter{section}{0}
+\begin{center}
+{\LARGE\bfseries Technical supplement\par}
+\end{center}
+\section{Reading guide}
+The arithmetic proof is in Sections 3--6 of the article. The supplement covers the structure of the infinite sequence, the evolution of finite sieve states, and the details of the implementations. Sections S2--S11 and S16--S19 retain the numbering of the earlier research edition for comparison with its experimental records. Its Sections 12--15 are now part of the article. Historical timing tables use their original hardware and code. Section 8 of the article reports the new controlled runs.
+
+The labels U1, U2 and U5 refer respectively to the support calculus~\cite{u1}, diagonal periods~\cite{u2} and decimation bounds~\cite{u5}.
+\paragraph{Role of cellular automata.} The Boolean zeta transform links the two problems at the level of coordinates. The prime-generating procedures require divisibility information or quadratic-form parity. No claim follows about primality from a local cellular rule. The wheel spectrum uses the Fourier transform of the indicator of units, a Ramanujan sum. The squarefree assumption makes every nonprimitive frequency vanish in characteristic two. The rank results concern binary linear spans of subsequences. Automaticity in the finite-prefix state-count sense is a different measure~\cite{automatic,dubbe}.
+
+\paragraph{Notation.} The main article defines the sparse Newton code, a packed list of high-index coefficients, and its odd-moment compression. In Section~\ref{supp:sec:standalone}, $B$ is a small-block width, $W=BJ$ is the arithmetic stride, and $\omega_{q,t}$ is the syndrome of the singleton at offset $t$ in block $q$. All reported fallback counts refer to the specific capacities and contexts of each experiment.
+
+\part{Structural foundations: Newton supports and arithmetic recurrences}
+\section{Binary Newton coordinates}\label{supp:sec:coordinates}
+Write $r\sub n$ if every nonzero binary digit of $r$ is also a nonzero digit of $n$. Sequence values and sums of sequence values are taken in $\F$, unless otherwise specified; indices, masks, cardinalities and moduli are ordinary integers. Set $a(n)=\ind_{\mathbb P}(n)$ and define
+\begin{equation}
+ (Zf)(n)=\sum_{r\sub n} f(r),\qquad b=Za,\qquad S=\{n:b(n)=1\}.
+\end{equation}
+Lucas' theorem gives $\binom nr\equiv\ind_{r\sub n}\pmod2$. Thus $b$ is precisely A121497 reduced modulo two, and $b(n)$ is the $n$th forward difference of $a$ at zero in characteristic two.
+\begin{lemma}The map $Z$ is linear and satisfies $Z^2=I$ on $\F^{\N}$.\end{lemma}
+\begin{proof}For fixed $t\sub n$, the coefficient of $f(t)$ in $(Z^2 f)(n)$ is the number of $r$ with $t\sub r\sub n$, namely $2^{\operatorname{popcount}(n)-\operatorname{popcount}(t)}$. Its parity is one exactly when $t=n$.\end{proof}
+In particular $a(n)=\sum_{r\in S}\binom nr\pmod2$, where terms with $r>n$ vanish.
+
+\subsection{The same coordinates for Rule 30 and for a Rule 90 difference array}
+Let $x_t(i)$ be the single-seed Rule~30 configuration on the integer lattice, with local update $x_{t+1}(i)=x_t(i-1)+x_t(i)+x_t(i+1)+x_t(i)x_t(i+1)$ over $\F$. In the coordinates of U1--U2, set $d_m(n)=x_n(n-m+1)$ and $S_m=\{r:(Zd_m)(r)=1\}$. Direct rotation of the local update gives
+\begin{equation}
+ \Delta d_m=d_{m-1}+d_{m-2}+d_{m-1}d_{m-2},\qquad
+ \Delta f(n)=f(n+1)+f(n).
+\end{equation}
+The boundary is $d_m=0$ for $m\le0$, and $d_m(0)=[m=1]$. Define the parity OR-convolution $A\star C=\{u:\#\{(r,s)\in A\times C:r\lor s=u\}\text{ is odd}\}$. Under Newton evaluation $E(S)(n)=\sum_{r\in S}\binom nr\bmod2$, multiplication becomes $E(A\star C)=E(A)E(C)$ by the submask test. Pascal's identity gives $\Delta E(\operatorname{Inc}S)=E(S)$, where $\operatorname{Inc}S=\{r+1:r\in S\}$. Thus the initialized recurrence is
+\begin{equation}\label{supp:caRec}
+ S_m=\bigl([m=1]\{0\}\bigr)\triangle
+ \operatorname{Inc}(S_{m-1}\triangle S_{m-2}\triangle(S_{m-1}\star S_{m-2})),
+\end{equation}
+where the bracketed term denotes $\{0\}$ if $m=1$, and the empty set otherwise. For example $S_4=\{2\}$, $S_5=\{2,3,4\}$ and $S_6=\{3,5,7\}$. This recurrence is not a recurrence for the prime support; it explains why those coordinates were chosen.
+
+For the prime indicator, the input row is already given. Define the triangular difference array
+\begin{equation}\label{supp:diffArray}
+ u_0(j)=a(j),\qquad u_{k+1}(j)=u_k(j)+u_k(j+1).
+\end{equation}
+Induction using Pascal's identity shows $u_k(j)=\sum_{i=0}^k\binom ki a(j+i)$, hence $u_k(0)=b(k)$. This array has an exact Rule~90 realization. Initialize a Rule~90 orbit by $y_0(2j)=a(j)$ for $j\ge0$, with all other sites zero, and evolve by $y_{k+1}(i)=y_k(i-1)+y_k(i+1)$. Then $u_k(j)=y_k(2j+k)$ for $j,k\ge0$. This is a sheared subarray of the additive automaton: it describes the transform of an arbitrary input, not a prime-generating local law. Ordinary signed differences reduce to this array modulo two; the integer difference values themselves are not the binary coefficients considered here.
+\begin{figure}[htbp]
+ \centering\includegraphics[width=\linewidth]{ca_bridge}
+ \caption{Two distinct uses of cellular automata. (a) Computed single-seed Rule~30 orbit with fixed-depth traces $m=5,6$. Their supports are related by the initialized recurrence (\ref{supp:caRec}). (b) The first 32 prime-indicator entries propagated by (\ref{supp:diffArray}), equivalent to a sheared Rule~90 evolution. Teal marks initial prime positions, blue marks nonzero interior differences, and gold marks the nonzero Newton coefficients on the left boundary. White outside the triangle denotes uncomputed entries, not zeros.}
+ \label{supp:fig:bridge}
+\end{figure}
+
+\subsection{Finite support and periodicity}
+If a binary sequence $f$ has Newton support contained in $[0,2^w)$, Lucas' theorem shows that its values depend only on the low $w$ bits, so $2^w$ is a period. Conversely, if $2^w$ is a period from the initial index, splitting the submask sum into low and high parts shows $Zf(2^w k+r)=0$ for $k>0$: the identical low sum is repeated $2^{\operatorname{popcount}(k)}$ times. Thus finite Newton support is equivalent to pure periodicity with a power-of-two period (including period one). This is the finite-support mechanism used for one flank of Rule~30 in U2. A finite observed support window, however, cannot establish finite support of an infinite sequence. The prime transform will be shown to have infinite support and no eventually periodic tail.
+
+\subsection{Arithmetic splitting}
+\begin{proposition}[Even/odd splitting]\label{supp:split} Put $q(k)=a(2k+1)$ and $Q=Zq$. Then
+\begin{equation} b(2k)=k\bmod2,\qquad b(2k+1)=(k\bmod2)+Q(k).\end{equation}
+\end{proposition}
+\begin{proof}The only even prime is 2. It is a submask of $2k$ or $2k+1$ precisely when $k$ is odd. The odd submasks of $2k+1$ have the form $2j+1$ with $j\sub k$.\end{proof}
+Consequently $S\cap2\N=\{4j+2:j\ge0\}$. This infinite component is represented by one mask pattern with low digits $10$ and arbitrary higher digits; its restriction to $[0,2^w)$ for $w\ge2$ is the finite block $B(2,2^w-4)$.
+\begin{proposition}[Explicit odd families]\label{supp:families}For $j\ge2$, $b(2^j+1)=a(2^j+1)$. For $k\ge1$,
+\begin{equation} b(2^{6k+1}+5)=1,\qquad b(2^{4k+1}+3)=0.\end{equation}
+\end{proposition}
+\begin{proof}The first identity follows by inspecting the four submasks. In particular it vanishes if $j$ has an odd divisor greater than one, by factoring $2^j+1$. For the second, the odd candidates other than 1 are $5,2^{6k+1}+1,2^{6k+1}+5$. The latter two are divisible by 3 and 7 respectively, and exceed their divisors. No even prime is a submask. For the third identity, 2 and 3 contribute and cancel; the other odd candidates $2^{4k+1}+1$ and $2^{4k+1}+3$ are divisible by 3 and 5 respectively and exceed them.\end{proof}
+
+\FloatBarrier
+\section{Constructing primes from earlier scales}\label{supp:sec:construct}
+The preceding section described a coordinate transform of a given sequence. A transform alone is not a prime generator: if its input is the full prime indicator, all primality information has already been supplied. Here we reverse the order of construction. We begin with the seed primes $2,3$, or equivalently their Newton support $\{2\}$ below 4. We build each subsequent block of coefficients by a recurrence on modular residue supports; the new primes are \emph{outputs}, not inputs. The arithmetic ingredient is the classical sieve by previously known small primes. The contribution of the coordinate system is to express this sieve and its scale changes in the very same algebra as (\ref{supp:caRec}).
+
+\subsection{The dyadic correction and its decoding}
+To distinguish the prime support from the cellular-automaton diagonals $S_m$, write $S^{[m]}=S\cap[0,2^m)$ and $\mathcal P^{[m]}=\mathbb P\cap[0,2^m)$. Let $H=2^m$ with $m\ge2$, and write $h=H/2$. The upper half of the new interval consists of even composites and odd candidates $H+1+2r$, $0\le r<h$. If $u_m(r)=a(H+1+2r)$, denote by $c_m=Zu_m$ its Newton coordinates on the $h$-point Boolean cube (all submasks remain in this cube). Define $C_m=\{2t+1:0\le t<h,\ c_m(t)=1\}$. Then the complete doubling relation and the decoding formula are
+\begin{equation}\label{supp:eq:doubling}
+\boxed{S^{[m+1]}=S^{[m]}\ \cup\ \bigl(H+(S^{[m]}\triangle C_m)\bigr),}
+\end{equation}
+\begin{equation}\label{supp:eq:decode}
+\boxed{\mathcal P^{[m+1]}=\mathcal P^{[m]}\cup
+ \left\{H+1+2r:0\le r<h,\ \sum_{t\sub r}c_m(t)=1\right\}.}
+\end{equation}
+Here $H+A=\{H+s:s\in A\}$. Indeed, submasks of $H+n$ split into those with and without the high bit, so $b(H+n)=b(n)+Z(a(H+\cdot))(n)$. The upper-half input is zero at even offsets; for odd offsets $n=2t+1$ its transformed value is $c_m(t)$. This proves (\ref{supp:eq:doubling}). Equation~(\ref{supp:eq:decode}) follows from $Z^2=I$. These identities specify precisely what a correction must supply to produce both the next support and the new primes.
+
+\subsection{The previously known small primes are sufficient}
+Set
+\begin{equation}\label{supp:eq:wheel}
+ \mathcal Q_H=\{p\in\mathcal P^{[m]}:2<p\le\lfloor\sqrt{2H-1}\rfloor\},\qquad
+ M_H=\operatorname{lcm}_{p\in\mathcal Q_H}p=\prod_{p\in\mathcal Q_H}p.
+\end{equation}
+The empty product is 1. Every composite positive integer has a prime divisor at most its square root, and $\sqrt{2H-1}<H$ for $H\ge4$. Hence every required sieving prime is already in $\mathcal P^{[m]}$. No later prime is required. More generally, for any odd squarefree $M$ define the infinite partial wheel and its Newton coordinates by
+\begin{equation}\label{supp:eq:partial}
+ f_{H,M}(r)=[\gcd(H+1+2r,M)=1],\qquad c_{H,M}=Zf_{H,M}.
+\end{equation}
+The brackets here denote a Boolean truth value. On $0\le r<h$, the full wheel $f_{H,M_H}(r)$ equals $u_m(r)$, since the candidate exceeds every possible sieving divisor. In particular $c_m(t)=c_{H,M_H}(t)$ for $0\le t<h$. Beyond that interval the fixed wheel is only a partial sieve, not a prime indicator. For a smaller modulus consisting of a subset of $\mathcal Q_H$, the same definition gives a partial set of survivors.
+
+\subsection{A correction directly from cyclic residue supports}
+For each odd divisor $d$ of $M_H$ let $\rho_{H,d}$ be the least nonnegative solution of $H+1+2r\equiv0\pmod d$. Thus $\rho_{H,d}\equiv-(H+1)2^{-1}\pmod d$; for $d=1$ put $\rho_{H,1}=0$. Simultaneous restrictions for different primes collapse into one restriction modulo their LCM by the Chinese remainder theorem (CRT). Define the residue support $R_d(t)$ by the coefficients of the polynomial
+\begin{equation}\label{supp:eq:cyclic}
+ (1+X)^t\bmod(X^d-1)=\sum_{j=0}^{d-1}[j\in R_d(t)]X^j\quad\text{over }\F.
+\end{equation}
+It has the initialized recurrence
+\begin{equation}\label{supp:eq:cyclicRec}
+ R_d(0)=\{0\},\qquad R_d(t+1)=R_d(t)\triangle(R_d(t)+1\bmod d).
+\end{equation}
+Each residue is toggled once per contributing submask, since $(1+X)^t=\sum_{r\sub t}X^r$ over $\F$. This is a linear cyclic automaton with update $z_{t+1}(j)=z_t(j)+z_t(j-1)$; it is the one-sided XOR rule on a ring, rather than the nonlinear elementary Rule~30. It can also be viewed as the cyclic version of the sheared Rule~90 difference dynamics in Section~\ref{supp:sec:coordinates}. The state width is $d$, independent of the requested number of coefficients.
+\begin{theorem}[CRT residue-support recurrence]\label{supp:thm:crt}
+For $M$ odd and squarefree, and every $t\ge0$,
+\begin{equation}\label{supp:eq:crt}
+ \boxed{c_{H,M}(t)=\bigoplus_{d\mid M}[\rho_{H,d}\in R_d(t)].}
+\end{equation}
+For the prime correction on $0\le t<h$, it suffices to include divisors $d<2H$ with $\rho_{H,d}<h$. No primality tests on the new candidates are needed to construct these coefficients.
+\end{theorem}
+\begin{proof}
+In characteristic two, the indicator of surviving all exclusions is
+\[
+ f_{H,M}(r)=\prod_{p\mid M}(1+[p\mid H+1+2r])
+ =\bigoplus_{d\mid M}[r\equiv\rho_{H,d}\pmod d].
+\]
+The expansion is inclusion--exclusion with signs reduced modulo two, not merely the XOR of individual divisibility tests. A naive XOR strike would incorrectly restore an odd composite divisible by exactly two sieving primes; idempotent clearing in ordinary sieve coordinates is also emphasized in Beaver's 2025 online preprint~\cite{beaver}. Applying $Z$ gives (\ref{supp:eq:crt}) by (\ref{supp:eq:cyclic}). If $t<h$, every submask $r$ satisfies $r<h$. A positive candidate is less than $2H$, so a divisor $d\ge2H$ cannot occur. A residue class whose least nonnegative representative is at least $h$ cannot occur either. Both exclusions hold before taking the transform.
+\end{proof}
+For example, the CRT terms for $H=16$ are $d=1,3,5,15$, with residues $0,2,4,14$. The last term has no representative in $[0,8)$ and vanishes on the target window. For overlapping exclusions at larger scales the CRT terms are essential. Discarding all products of primes without verifying the interval condition would generally be incorrect.
+
+\subsection{A factored recurrence on partial correction sets}
+The divisor expansion need not be materialized. Write $\delta_0$ for the sequence supported only at 0, the identity for OR convolution, and put
+\begin{equation}\label{supp:eq:single}
+ K_{H,p}(t)=\delta_0(t)+[\rho_{H,p}\in R_p(t)].
+\end{equation}
+Then $K_{H,p}=Zf_{H,p}$. The single-prime correction comes from a ring of just $p$ bits and an output coordinate. In the support algebra of the support calculus, the product of two sequences in ordinary coordinates becomes OR convolution in Newton coordinates:
+\begin{equation}\label{supp:eq:factor}
+ \boxed{c_{H,1}=\delta_0,\qquad c_{H,Mp}=c_{H,M}\star K_{H,p}\quad(p\nmid M).}
+\end{equation}
+To see this, $f_{H,Mp}=f_{H,M}f_{H,p}$ and $Z(fg)=(Zf)\star(Zg)$ by the submask evaluation identity in Section~\ref{supp:sec:coordinates}. For finite arrays $\star$ is restricted to $i,j<n$ with $i\lor j$ the output coordinate; no indices outside the cube can contribute. Thus (\ref{supp:eq:factor}) is a recurrence on partial sets: successive sieving primes introduce OR products, while additive cancellations use symmetric difference. It is the same multiplication as in (\ref{supp:caRec}), although the arithmetic modulus, not a local Rule~30 truth table, determines the factors.
+
+\subsection{Scale transfer: reuse a partial wheel}
+There is a second recurrence, distinct from introducing a new prime. Keep $M$ fixed. The shift of the candidate sequence when the interval doubles satisfies $f_{2H,M}(r)=f_{H,M}(r+h)$. Let $T$ denote the forward shift on infinite sequences. By Pascal's identity, $ZT=(I+T)Z$. Iterating and using $h=2^{m-1}$ gives $ZT^h=(I+T^h)Z$. Therefore
+\begin{equation}\label{supp:eq:phase}
+ \boxed{c_{2H,M}(t)=c_{H,M}(t)+c_{H,M}(t+h).}
+\end{equation}
+Equivalently, each existing congruence phase is transferred by $\rho_{2H,p}=\rho_{H,p}-h\pmod p$, while the universal orbit $R_p$ is unchanged. The new full wheel is obtained by multiplying the transferred partial correction by $K_{2H,p}$ for each newly required sieving prime. In infinite-sequence notation the combined update is
+\begin{equation}\label{supp:eq:fulltransfer}
+ c_{2H,M_{2H}}=(I+T^h)c_{H,M_H}\ \star\!\!\mathop{\star}_{p\in\mathcal Q_{2H}\setminus\mathcal Q_H} K_{2H,p}.
+\end{equation}
+The empty convolution product is $\delta_0$. This is not a claim that the first $h$ entries of $c_{H,M_H}$ determine the next block through a shift alone. Equation~(\ref{supp:eq:phase}) requires its continuation up to the necessary indices. That continuation can be obtained from the cyclic factor description or the characteristic recurrence in Section~\ref{supp:sec:spectral}. In the implementation, the prime-specific phase is updated instead of storing an exponentially large full-wheel sequence. The finite old support $S^{[m]}$ does determine the needed primes in (\ref{supp:eq:wheel}) by Newton evaluation; retaining the already emitted prime list is an optional cache of that information.
+
+\subsection{Prime generation without a dense binomial transform}
+The factored recurrence can be performed entirely on masked blocks, with no dense $Z$ evaluation as an intermediate step. Write $B(v,F)=\{v\lor s:s\sub F\}$, $v\mathbin{\&}F=0$, within a $w$-bit cube. Here $F$ is the free mask and $v$ is the required-one mask. A block is represented in the Boolean polynomial algebra $\F[X_0,\ldots,X_{w-1}]/(X_j^2-X_j)$ by the monomial for $v$ times $\prod_{j\in F}(1+X_j)$. The block product from U1 reads
+\begin{equation}\label{supp:eq:blockproduct}
+ B(v,F)\star B(u,G)=
+ \begin{cases}
+ \varnothing,&v\mathbin{\&}G\ne0\text{ or }u\mathbin{\&}F\ne0,\\
+ B(v\lor u,F\lor G),&\text{otherwise}.
+ \end{cases}
+\end{equation}
+This follows from $X_j(1+X_j)=0$, $(1+X_j)^2=1+X_j$ and $X_j^2=X_j$ in the algebra. A sum of blocks denotes XOR, so equal output blocks cancel. Moreover $Z$ maps one block indicator to another block indicator:
+\begin{equation}\label{supp:eq:blockdual}
+ \boxed{Z\ind_{B(v,F)}=\ind_{B(v,(2^w-1)\mathbin{\oplus}(v\lor F))}.}
+\end{equation}
+Indeed evaluation is one exactly when $v\sub n$ and $n\mathbin{\&}F=0$. In ternary digit notation this leaves every required-one bit fixed and exchanges each free bit with a required-zero bit. This is the finite-domain dual of the binomial evaluation identity (\ref{supp:blockeval}). Once a representation of $c_m$ is obtained, apply (\ref{supp:eq:blockdual}) termwise and XOR the resulting cubes to enumerate the new prime indices. There is no need to evaluate every binomial coefficient or to construct a dense inverse butterfly. Intermediate block lists may overlap; duplicate cancellation does not guarantee a minimum representation.
+
+\begin{theorem}[Seed-to-prime generation]\label{supp:thm:generate}
+Starting from $S^{[2]}=\{2\}$ and the corresponding primes $2,3$, construct each $C_m$ using (\ref{supp:eq:cyclicRec}) and either (\ref{supp:eq:crt}) or (\ref{supp:eq:factor}), with sieving primes taken only from the preceding window. Apply (\ref{supp:eq:doubling}) and (\ref{supp:eq:decode}), or use the block-product and block-dual formulas for the latter. For every $m\ge2$ the procedure returns exactly the primes below $2^m$ and their Newton support. It is a terminating algorithm for any specified finite dyadic bound.
+\end{theorem}
+\begin{proof}
+At $m=2$, the indicator $(0,0,1,1)$ has Newton coefficients $(0,0,1,0)$. Assume the previously generated prime list and support are exact. All necessary prime divisors of new candidates belong to that list, by (\ref{supp:eq:wheel}). Their modular exclusions give the exact new prime indicator on the interval. Theorem~\ref{supp:thm:crt} and (\ref{supp:eq:factor}) compute precisely its correction coefficients, without using the indicator as an input to the computation. The involution or its block form decodes precisely those candidates; (\ref{supp:eq:doubling}) supplies the correct full support. This closes the induction. Every involved ring and cube is finite for a fixed bound; the procedure only needs integer arithmetic, shifts, XORs and previously emitted primes.
+\end{proof}
+
+\noindent\fbox{\begin{minipage}{0.96\linewidth}
+\small\textbf{Algorithm 1. Factored dyadic generator (exclusive bound $2^k$, $k\ge2$).}
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\topsep}{3pt}
+\item Initialize $P=\{2,3\}$ and $S=\{2\}$.
+\item For $m=2,\ldots,k-1$, set $H=2^m$, $h=H/2$ and $c=\delta_0$.
+\item For each $p\in P$ with $2<p\le\lfloor\sqrt{2H-1}\rfloor$:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\topsep}{1pt}
+\item Set $\rho=-(H+1)2^{-1}\bmod p$ and $R=\{0\}$.
+\item For $t=0,\ldots,h-1$, set $K(t)=[t=0]+[\rho\in R]$, then set $R\leftarrow R\triangle(R+1\bmod p)$.
+\item Set $c\leftarrow c\star K$ on the $h$-point cube.
+\end{itemize}
+\item Set $C=\{2t+1:c(t)=1,\ 0\le t<h\}$ and update $S\leftarrow S\cup(H+(S\triangle C))$.
+\item For each $0\le r<h$ with $\sum_{t\sub r}c(t)=1$, append $H+1+2r$ to $P$. Return to step 2 for the next scale.
+\item Return $P,S$. The block implementation substitutes (\ref{supp:eq:blockproduct}) in step 3 and (\ref{supp:eq:blockdual}) in step 5.
+\end{enumerate}
+\end{minipage}}
+
+\begin{figure}[htbp]
+ \centering\includegraphics[width=\linewidth]{modular_worked}
+ \caption{A complete noncircular generation step. (a) For $H=16$, cyclic automata modulo 3 and 5 produce Newton factors. Their OR product yields the correction; applying its Boolean dual reconstructs the new primes. (b) The known support below 16 is copied; XOR with the lifted odd correction produces the upper 16 coefficients. The new primes are outputs of the recurrence, not inputs. Teal cells mark the output coefficients and decoded survivors, navy the input factors, and orange the cyclic readouts and lifted correction.}
+ \label{supp:fig:modularworked}
+\end{figure}
+\subsection{Worked example: from 16 to 64}
+Suppose the algorithm has reached $H=16$ with the known primes $2,3,5,7,11,13$. Only $3,5$ are required for the next interval. The cyclic residue columns in (\ref{supp:eq:single}), computed from the delta initial condition, give the Newton supports
+\[
+ \operatorname{supp}K_{16,3}=\{0,2,3,5,6\},\qquad
+ \operatorname{supp}K_{16,5}=\{0,4,5,6,7\}.
+\]
+Their OR product is $\{0,2,3,4,7\}$. Thus $C_4=\{1,5,7,9,15\}$. In the 3-bit index cube, one disjoint representation of the correction is $B(0,2)\triangle B(3,4)\triangle B(4,0)$ (the blocks have vertices $\{0,2\},\{3,7\},\{4\}$). Equation~(\ref{supp:eq:blockdual}) changes these to $B(0,5)\triangle B(3,0)\triangle B(4,3)$. Their XOR is the set of indices $\{0,1,3,6,7\}$. Mapping each index to $17+2r$ gives exactly
+\[
+ \boxed{17,19,23,29,31.}
+\]
+There was no prime test on these five numbers or on the other candidates. The old support is $S^{[4]}=\{2,5,6,10,11,14\}$. Formula~(\ref{supp:eq:doubling}) gives the upper support $\{17,18,22,23,25,26,27,30,31\}$, which together with the old six indices is the full support below 32 (Figure~\ref{supp:fig:modularworked}).
+
+When $H$ doubles to 32, the old wheel $M=15$ would admit eight candidates: 37, 41, 43, 47, 49, 53, 59, and 61. It is not yet a prime generator: 49 survives. The transferred phases are $\rho_{32,3}=0$, $\rho_{32,5}=1$. The newly required prime 7 is already known; its phase is $\rho_{32,7}=1$. Applying (\ref{supp:eq:fulltransfer}) yields
+\[
+\begin{aligned}
+ C_5&=\{5,7,9,25,27,31\},\\
+ \mathcal P^{[6]}\setminus\mathcal P^{[5]}&=\{37,41,43,47,53,59,61\}.
+\end{aligned}
+\]
+This example explains why phase reuse alone is insufficient and how the algebraic introduction of a single additional factor repairs it.
+
+\section{Cyclotomic structure of partial wheels}\label{supp:sec:spectral}
+The modular recurrence is finite-state for a fixed set of exclusions. Its raw cyclic state need not be the smallest linear state. The characteristic polynomial can in fact be determined exactly, without fitting a recurrence from data. This gives an explicit bridge to the period and decimation questions of U2 and U5. The general shift of characteristic roots under a binomial transform is established in earlier work~\cite{barbero}; the issue here is which frequencies occur in a CRT wheel and what this implies for the combined prime construction.
+
+\begin{theorem}[Primitive spectrum and minimal recurrence]\label{supp:thm:cyclo}
+Let $M>1$ be odd and squarefree, $u=2^{-1}\pmod M$, and $L=\operatorname{ord}_M(2)$. In the splitting field $\mathbb F_{2^L}$, the partial correction has the exact expansion
+\begin{equation}\label{supp:eq:spectrum}
+ c_{H,M}(t)=\sum_{\operatorname{ord}(\alpha)=M}\alpha^{u(H+1)}(1+\alpha)^t.
+\end{equation}
+Its monic minimal linear recurrence polynomial over $\F$ is
+\begin{equation}\label{supp:eq:cyclo}
+ \boxed{\mathcal L_M(X)=\Phi_M(X+1)\bmod2,\qquad \deg\mathcal L_M=\varphi(M),}
+\end{equation}
+independently of the phase $H$. Its least period is the LCM of the multiplicative orders of the nonzero elements $1+\alpha$ in (\ref{supp:eq:spectrum}); in particular it divides $2^L-1$, with $L=\operatorname{lcm}_{p\mid M}\operatorname{ord}_p(2)$.
+\end{theorem}
+\begin{proof}
+The polynomial $X^M-1$ is separable in characteristic two since $M$ is odd; it splits in $\mathbb F_{2^L}$. Expand the $M$-periodic wheel in Fourier coordinates as $f_{H,M}(r)=\sum_{\alpha^M=1}A_\alpha\alpha^r$. Orthogonality gives $A_\alpha=\sum_{r=0}^{M-1} f_{H,M}(r)\alpha^{-r}$, since the scalar $M$ equals 1 in the field. The substitution $s=H+1+2r\pmod M$ gives
+\[
+ A_\alpha=\alpha^{u(H+1)}\sum_{s\in(\mathbb Z/M\mathbb Z)^\times}(\alpha^{-u})^s.
+\]
+By CRT the sum factors into one sum of a character over the nonzero residues for each $p\mid M$. At a trivial character this is $p-1=0$ in characteristic two; at a nontrivial character it is $-1=1$, by summing the full geometric progression and subtracting the zero residue. The character is nontrivial at every prime factor precisely when $\operatorname{ord}(\alpha)=M$, because $M$ is squarefree and $u$ is a unit. Thus $A_\alpha$ is exactly the displayed phase factor at primitive roots and vanishes elsewhere. Applying the binomial theorem to $Z(\alpha^r)$ gives $(1+\alpha)^t$, proving (\ref{supp:eq:spectrum}). The $\varphi(M)$ surviving characteristic roots $1+\alpha$ are distinct, nonzero, and have nonzero amplitudes. A Vandermonde argument implies that any annihilating polynomial must vanish at every one, and their product is $\Phi_M(X+1)$ in characteristic two. This proves minimality. The same independence forces a period $T_0$ to satisfy $(1+\alpha)^{T_0}=1$ for every surviving root, and conversely these equalities suffice. All the roots are in the stated field. The CRT identity for the order of 2 gives the last bound.
+\end{proof}
+This result provides a canonical linear representation of the entire partial correction, not just its finite truncation. Equivalently, choosing one primitive root from each Frobenius orbit of size $L$ yields the trace formula
+\begin{equation}\label{supp:eq:trace}
+ c_{H,M}(t)=\sum_{\alpha\text{ representative}}\operatorname{Tr}_{\mathbb F_{2^L}/\F}
+ \left(\alpha^{u(H+1)}(1+\alpha)^t\right).
+\end{equation}
+This evaluates an arbitrary coefficient by finite-field exponentiation without iterating through a full period. It is a factored spectral formula, not a complexity claim about finding the roots. At $M=1$ the transform is $\delta_0$, with minimal polynomial $X$, and the pure-period statement does not apply.
+
+\begin{theorem}[Exact decimation rank of every partial wheel]\label{supp:thm:wheelrank}
+For $M>1$ as in Theorem~\ref{supp:thm:cyclo}, let $V_e$ denote the span of all $2^e$ decimations $t\mapsto c_{H,M}(2^et+r)$, $0\le r<2^e$. Then
+\begin{equation}\label{supp:eq:wheelrank}
+ \boxed{\dim_{\F}V_e(c_{H,M})=\min\{2^e,\varphi(M)\}.}
+\end{equation}
+The same formula holds for $f_{H,M}$.
+\end{theorem}
+\begin{proof}
+Over the splitting field, (\ref{supp:eq:spectrum}) expresses each decimation row as a combination of the independent sequences $(1+\alpha)^{2^et}$. The Frobenius map permutes the distinct characteristic roots, so these sequences remain independent. The coefficient matrix, indexed by $r$ and primitive roots $\alpha$, has entries $\alpha^{u(H+1)}(1+\alpha)^r$. Nonzero column multipliers preserve rank, and the remaining rectangular Vandermonde matrix has rank $\min(2^e,\varphi(M))$. Extending the scalar field does not change the rank of the original binary rows. For $f_{H,M}$ the same proof uses the roots $\alpha$ in place of $1+\alpha$. This also agrees with the general decimation equivalence proved in Section~\ref{supp:sec:rankglobal}.
+\end{proof}
+For a fixed wheel the rank doubles until it saturates at exactly $\varphi(M)$. In contrast, the odd part of the full prime Newton sequence has rank $2^e$ at every depth (Theorem~\ref{supp:oddRank}); there is no final saturation. This is a precise finite-state analogue of the passage from periodic partial sieves to a non-automatic arithmetic sequence.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{rrrrl}\toprule
+$M$ & $L$ & $\varphi(M)$ & least period & $\mathcal L_M(X)$ (selected)\\\midrule
+3&2&2&3&$X^2+X+1$\\
+5&4&4&15&$X^4+X^3+1$\\
+7&3&6&7&$\sum_{j=0}^6X^j$\\
+15&4&8&15&$X^8+X^7+X^6+X^4+1$\\
+21&6&12&63&\\
+35&12&24&4095&\\
+105&12&48&4095&\\\bottomrule
+\end{tabular}
+\caption{Exact periods measured by finite cyclic orbits and minimal recurrence degrees independently checked by Berlekamp--Massey. The degrees and period bound are theorems; equality to the bound need not be assumed for arbitrary $M$. The displayed polynomials agree with (\ref{supp:eq:cyclo}).}
+\label{supp:tab:wheel}
+\end{table}
+\begin{figure}[htbp]
+ \centering\includegraphics[width=\linewidth]{modular_spectrum}
+ \caption{Finite wheel dynamics and their exact complexity. (a) Evolution of $R_7(t)$ from a single active residue. (b) Observed periods versus the minimum number of linear state coordinates for seven wheels. (c) Theorem~\ref{supp:thm:wheelrank}: fixed-depth ranks saturate for each wheel, whereas the odd prime Newton component does not saturate.}
+ \label{supp:fig:wheel}
+\end{figure}
+
+\subsection{Why the full wheel is not a compact global solution}
+For the full wheel at $H$ put $x=\sqrt{2H-1}$. Its linear recurrence degree is $\prod_{3\le p\le x}(p-1)$, the product over odd primes. The prime number theorem in the form $\sum_{p\le x}\log p\sim x$ implies
+\begin{equation}\label{supp:eq:wheelcost}
+ \log\varphi(M_H)=x+o(x),\qquad H\longrightarrow\infty.
+\end{equation}
+Indeed $\log(p-1)=\log p+\log(1-1/p)$, and the sum of absolute values of the latter terms is $O(\log x)$ even if all integers are included. Thus the exact infinite full-wheel linear state has degree $\exp((1+o(1))\sqrt{2H})$, eventually far exceeding the target window. A small recurrence for a small partial wheel does not imply a small recurrence for the full wheel. This is a lower bound for homogeneous linear recurrent representations of the \emph{infinite} full wheel, not a universal lower bound for prime sieving, Boolean circuits, nonlinear states, finite windows or factored representations. It motivates keeping the individual modular factors or their truncated products rather than expanding the cyclotomic polynomial of the full modulus.
+
+\subsection{Implementation, correctness tests and measured costs}
+The source package contains three runnable implementations of Theorem~\ref{supp:thm:generate}. The CRT version enumerates products of sieving primes less than $2H$, discards residue classes missing the interval, and evolves each required cyclic column. The factored version maintains the phase of each small prime across scales and combines factors with $c\star k=Z((Zc)(Zk))$, using bit-packed butterflies. The direct block version partitions single-prime correction supports into disjoint masked cubes, uses (\ref{supp:eq:blockproduct}) to multiply lists and uses (\ref{supp:eq:blockdual}) to decode new primes; it does not call a dense zeta transform. None calls a primality oracle in its generator. A separate conventional sieve is called only after generation to verify the result.
+\begin{table}[htbp]
+ \centering\small
+ \begin{tabular}{lrrr}\toprule
+ Generator & Exclusive bound & Primes returned & Mismatches\\\midrule
+ CRT cyclic sums & 16,384 & 1,900 & 0\\
+ Factored with phase transfer & 131,072 & 12,251 & 0\\
+ Direct masked-block algebra & 4,096 & 564 & 0\\\bottomrule
+ \end{tabular}
+ \caption{Independent end-to-end verification, starting only from 2 and 3. All returned lists match a reference sieve. For the CRT and factored versions, the full computed support was also decoded and compared to that reference.}
+ \label{supp:tab:generate}
+\end{table}
+The tests further verify 42 fixed-wheel scale transfers, seven cyclic minimal polynomials and the exact periods in Table~\ref{supp:tab:wheel}. For the interval $[4096,8192)$, only 604 CRT divisors actually meet the odd candidate window, though there are $2^{23}$ divisors of the untruncated wheel. This is a concrete benefit of the interval restriction in Theorem~\ref{supp:thm:crt}, not a claim of polynomial-time compression of the unrestricted wheel.
+
+Let $h=H/2$, and let $D_H$ be the set of retained CRT divisors. Evolving all of them for $h$ time steps takes $O(h\sum_{d\in D_H}\lceil d/W\rceil)$ elementary $W$-bit word operations using bit-packed cyclic states, apart from divisor generation and output construction. The factored implementation requires $O(h\sum_{p\in\mathcal Q_H}\lceil p/W\rceil)$ word operations for cyclic columns and at most $O(|\mathcal Q_H|h\log h)$ bitwise butterfly operations for OR products. These are straightforward upper bounds for the given methods, not optimal complexity results. A direct block product tests all pairs of current and incoming blocks and may have large intermediate lists; the data in Figure~\ref{supp:fig:cost} illustrate this limitation. In particular, block compression on deliberately replicated domains does not guarantee efficient multiplication of the consecutive-window correction sets.
+\begin{figure}[htbp]
+ \centering\includegraphics[width=\linewidth]{modular_cost}
+ \caption{Costs of the constructive algorithms. (a) Number of active CRT divisors and correction coefficients versus the dyadic scale, compared to the untruncated divisor count. (b) Growth in the number of blocks during direct XOR-block multiplication; the final list need not be a minimum decomposition and can be larger than the expanded support. The computations demonstrate exactness, not a practical advantage over optimized sieves.}
+ \label{supp:fig:cost}
+\end{figure}
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{rrrr}\toprule
+Bound & Sieve + $Z$ (s) & CRT (s) & Factored (s)\\\midrule
+1024 & 0.000081 & 0.007607 & 0.001448\\
+4096 & 0.000231 & 0.122545 & 0.010357\\
+16384 & 0.002520 & 2.870370 & 0.070463\\\bottomrule
+\end{tabular}
+\caption{Illustrative medians of three executions of the supplied Python implementations, single process, Intel Xeon Platinum 8573C, Python 3.13.5. Every timed call includes initialization, prime enumeration and Newton support construction; independent equality checks are outside timing. Absolute measurements are environment-dependent. The conventional sieve plus transform is faster in these experiments. No comparison to an optimized C/C++ sieve is claimed.}
+\label{supp:tab:timings}
+\end{table}
+Classical segmented sieving already uses previously computed root primes and modular exclusions, and wheel factorization already organizes these restrictions into coprime residue systems~\cite{pritchard,sievereview}. Optimized implementations such as primesieve use wheel factorization, segmentation and cache-aware bucket methods~\cite{primesieve}. A direct packed sieve needs roughly $O(N\log\log N)$ marking operations through $N$ in the usual Eratosthenes analysis, and it need not form Newton coefficients at all. The new algorithms do not improve that bound. Their purpose is different: they expose the sieve as an exact recurrence in the support algebra, provide an explicit connection between its modular periods and decimation rank, and make the cost of expanding a full wheel mathematically visible. For practical prime enumeration alone, ordinary sieving remains the preferred method on the evidence presented here.
+
+
+\FloatBarrier
+
+\section{Prime-submask preservation and dyadic replication}
+The even support exhibits an infinite arithmetic progression, but that progression by itself says little about the odd coefficients. To obtain structure in both parities, the idea is to keep low digits fixed and choose free high digits so that they cannot introduce any new prime submask. This reduces a question about unknown primes at huge indices to a finite system of divisibility constraints. No assertion about infinitely many primes of special forms is needed.
+For disjoint masks $v,M$ (meaning $v\mathbin{\&}M=0$), use the U1 notation
+\[B(v,M)=\{v+s:s\sub M\},\qquad |B(v,M)|=2^{\operatorname{popcount}(M)}.\]
+Write $\mathcal P(n)=\{p:p\text{ prime},\ p\sub n\}$. The following theorem preserves the full set $\mathcal P$, not only its parity.
+\begin{theorem}[Uniform high-bit replication]\label{supp:rep} Let $w,d\ge1$ and let $H\ge w$. There exist distinct exponents $e_1,\ldots,e_d\ge H$ with $M=\sum_{i=1}^{d}2^{e_i}$ such that
+\begin{equation}\label{supp:preserve}
+ \mathcal P(r+s)=\mathcal P(r)\qquad(0\le r<2^w,\ s\sub M).
+\end{equation}
+In particular $b(r+s)=b(r)$ on this domain.\end{theorem}
+\begin{proof}Form the finite set of odd moduli
+\[\mathcal D=\{t+2j:1\le t<2^w,\ t\text{ odd},\ 1\le j\le d\}.\]
+Every modulus $m$ in $\mathcal D$ is at least 3 and coprime to 2. Let $L=\operatorname{lcm}_{m\in\mathcal D}\operatorname{ord}_m(2)$ and choose an integer $K\ge1$ so large that $1+KL\ge\max(H,2)$ and $2^{1+KL}>2^w+2d$. Take $e_i=1+(K+i-1)L$. Then $2^{e_i}\equiv2\pmod m$ for every $m\in\mathcal D$.
+
+Since the high bits and the low window are disjoint, every submask of $r+s$ has a unique form $t+\sum_{i\in J}2^{e_i}$ with $t\sub r$ and $J$ a subset of the chosen high bits present in $s$. For $J=\varnothing$, these are exactly the original submasks. Otherwise put $j=|J|$. If $t$ is even, the new submask is even and exceeds 2. If $t$ is odd, $m=t+2j\in\mathcal D$ and
+\[t+\sum_{i\in J}2^{e_i}\equiv t+2j\equiv0\pmod m.\]
+The submask exceeds $m$ by the choice of exponents. Thus it is composite in either case. No new prime submask occurs and all old ones persist.\end{proof}
+\begin{corollary}[Monochromatic anchored cubes]\label{supp:cube} For every $v\in\N$, $d\ge1$ and arbitrarily high free-bit positions, there exists a mask $M$ with $v\mathbin{\&}M=0$ and $\operatorname{popcount}(M)=d$ such that $b$ is constant with value $b(v)$ on $B(v,M)$.\end{corollary}
+\begin{proof}Choose $w$ with $v<2^w$ and apply Theorem~\ref{supp:rep}.\end{proof}
+\noindent The construction is simultaneous across anchors and allows arbitrarily large gaps between the exponents. For a single anchor, one may reduce the list of moduli to its odd submasks. This often makes the explicit examples smaller.
+
+\begin{corollary}[Quantitative bound and infinite extension]\label{supp:infinite}
+Put $B=2^w+2d$ and $E=\max(H,2,\lceil\log_2(B+1)\rceil)$. The exponents in Theorem~\ref{supp:rep} may be chosen so that
+\[
+ \max_i e_i\le E+dL-1,\qquad L\mid\operatorname{lcm}(1,2,\ldots,B-1).
+\]
+Moreover, for every fixed $w,H$ with $H\ge w$, there exists an infinite strictly increasing sequence $(e_i)_{i\ge1}$ with $e_1\ge H$ such that
+\[
+ \mathcal P\left(r+\sum_{i\in J}2^{e_i}\right)=\mathcal P(r)
+\]
+for every $r<2^w$ and every finite set $J$ of positive integers.
+\end{corollary}
+\begin{proof}
+Every order in the definition of $L$ is at most $m-1<B$, proving the divisibility. Choose $e_1=1+L\lceil(E-1)/L\rceil$ and successive exponents spaced by $L$. Then $E\le e_1\le E+L-1$ and the estimates in the proof of Theorem~\ref{supp:rep} apply. For the infinite extension, first choose one exponent by that theorem. After $e_1<\cdots<e_k$ have been chosen, apply it with dimension one and window width $e_k+1$, choosing the next exponent at least $e_k+1$. Every sum of the first $k$ high bits and a low anchor lies in that enlarged window, so preservation extends inductively. Every finite $J$ lies in one of these stages.
+\end{proof}
+The bound is constructive but very large. The infinite statement is an exact property of a sparse set of indices, not a periodicity statement on all sufficiently large integers.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm, every node/.style={font=\small}]
+\foreach \x/\y/\n in {0/1.6/5,5/1.6/8197,0/0/33554437,5/0/33562629}{\node[draw=teal!65!black,fill=teal!8,rounded corners=3pt,minimum width=3.0cm,minimum height=.8cm] (v\n) at (\x,\y) {$\n\ :\ b=1$};}
+\draw[->,teal!65!black] (v5) -- node[above]{$+2^{13}$}(v8197);
+\draw[->,teal!65!black] (v33554437) -- node[above]{$+2^{13}$}(v33562629);
+\draw[->,teal!65!black] (v5) -- node[left]{$+2^{25}$}(v33554437);
+\draw[->,teal!65!black] (v8197) -- node[right]{$+2^{25}$}(v33562629);
+\end{tikzpicture}
+\caption{The anchored two-dimensional cube $B(5,2^{13}+2^{25})$. Every vertex has exactly one prime submask, 5.}
+\end{figure}
+\noindent For this example the odd low submasks are 1 and 5. The moduli for one or two new bits are $3,7,5,9$; the least common multiple of the corresponding orders is 12. Both 13 and 25 are congruent to 1 modulo 12. The cube is therefore certified without a search for primes at large indices.
+
+For a simultaneous example, take $w=3$, $d=2$. The odd moduli needed are $3,5,7,9,11$ and their orders have least common multiple 60. The exponents 61 and 121 satisfy every required congruence. Figure~\ref{supp:fig:replication} shows the four identical copies of the initial eight-coefficient pattern. The horizontal axis is the low anchor, not an interval of consecutive integers at the scale of the largest displayed index.
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.94\linewidth]{replication}
+ \caption{Uniform replication for $w=3$, $M=2^{61}+2^{121}$. Each row is $(b(s),\ldots,b(s+7))$ at the indicated high-mask offset $s$. All 32 entries follow from the modular certificate; the enormous indices are not sampled by a numerical prime sieve.}
+ \label{supp:fig:replication}
+\end{figure}
+
+\FloatBarrier
+\section{Exact compression on the replicated domain}
+Theorem~\ref{supp:rep} addresses the existence of structured coefficient sets. We now ask what this implies for the length of a binomial representation. The distinction between constructing a representation and evaluating a supplied one is essential in the support calculus, and is even more important for the prime indicator: a reduction in the number of terms is not automatically a reduction in the total cost of finding primes.
+Let $S_w=S\cap[0,2^w)$ and suppose a representation by $K$ low-mask blocks is given,
+\[S_w=\mathop{\triangle}_{i=1}^{K}B(v_i,M_i),\quad v_i\lor M_i<2^w.\]
+Here $\triangle$ is symmetric difference. For $M$ from Theorem~\ref{supp:rep}, define the domain $\Omega=\{r+s:0\le r<2^w,\ s\sub M\}$.
+\begin{corollary}[Replication of the block representation]\label{supp:compress}
+\[S\cap\Omega=\mathop{\triangle}_{i=1}^{K}B(v_i,M_i\lor M),\qquad |S\cap\Omega|=2^d|S_w|.\]
+\end{corollary}
+\begin{proof}The map $(r,s)\mapsto r+s$ is injective on the product of low indices and high submasks. By Theorem~\ref{supp:rep} membership depends only on $r$. Taking the Cartesian product with the set of high submasks commutes with symmetric difference, and each low block becomes the block with enlarged free mask.\end{proof}
+\begin{proposition}[Invariance of minimum block count under replication]\label{supp:minrep}
+On the finite domain $\Omega$ above, the minimum number of blocks representing $S\cap\Omega$ equals the minimum number representing $S_w$. This holds separately for ordinary covers by blocks contained in the support, for disjoint partitions, and for symmetric-difference representations by blocks contained in the domain.
+\end{proposition}
+\begin{proof}
+Enlarging the free masks as in Corollary~\ref{supp:compress} gives the upper bound in each of the three models. Conversely, intersect any block in $\Omega$ with the low face $[0,2^w)$. If its anchor has a nonzero high part, the intersection is empty; otherwise the intersection is exactly the block obtained by dropping its free high bits. Restriction commutes with union and symmetric difference and preserves disjointness. Restricting a minimum representation on $\Omega$ therefore yields a representation of $S_w$ with at most as many terms. This proves equality.
+\end{proof}
+For example, the low support for $w=3$ is $\{2,5,6\}=B(2,4)\cup B(5,0)$. One block cannot contain both 2 and 5 without also containing 0, so two blocks are necessary for the disjoint partition. On the domain of Figure~\ref{supp:fig:replication}, the support has 12 coefficients but its minimum disjoint partition still consists of only two blocks, $B(2,4\lor M)$ and $B(5,M)$. The same minimum is two for symmetric difference because the nonempty three-point low set is not a single Boolean cube. The result generalizes to arbitrary finite replication dimension.
+
+The evaluation identity from U1 is
+\begin{equation}\label{supp:blockeval}
+ \sum_{r\in B(v,M)}\binom nr\equiv\binom{n+M}{v+M}\pmod2.
+\end{equation}
+For clarity, the left side equals 1 if and only if $v\sub n$ and $n\mathbin{\&}M=0$: once $v\sub n$, the number of contributing free subsets is $2^{\operatorname{popcount}(n\mathbin{\&}M)}$. Equivalently it is the Lucas test $(v\lor M)\sub(n\mathbin{\oplus}M)$. The ordinary-addition form follows also from Vandermonde's identity and Lucas' theorem: in $\binom{n+M}{v+M}$ only summands $\binom{M}{u}$ with $u\sub M$ survive, and $v+M-u=v+(M-u)$ enumerates the same block.
+
+Thus the restriction of the support to $\Omega$ has a $K$-term block evaluation, despite an exponential increase in represented coefficients. In fact, $\Omega$ is the Boolean ideal of submasks of $W=(2^w-1)\lor M$. Hence if $n\in\Omega$, every contributing Newton index $r\sub n$ also belongs to $\Omega$. The same $K$ terms therefore reconstruct the original prime indicator exactly on this entire sparse domain:
+\[
+ a(n)=\sum_{i=1}^{K}\binom{n+M_i+M}{v_i+M_i+M}\pmod2,
+ \qquad n\in\Omega.
+\]
+When the high part of $n$ is nonzero, the value is zero by Theorem~\ref{supp:rep} (such an $n$ is a new, composite submask). Outside $\Omega$, this identity need not hold. The size of the masks, the cost of constructing them, and the sparseness of $\Omega$ must all be distinguished from the number of terms.
+
+\section{Decimation and global complexity}\label{supp:sec:rankglobal}
+Arbitrarily large constant blocks could suggest that the infinite sequence is produced by a simple digit automaton. This inference is invalid. The blocks lie on carefully chosen sparse domains. To quantify the unrestricted sequence we instead examine the functions obtained by fixing a suffix of the binary expansion. This is the same digit-decimation viewpoint used for the central column of Rule~30 in U5, but here the arithmetic input makes an exact rank calculation possible.
+For a sequence $f:\N\to\F$ put $D_i f(n)=f(2n+i)$ for $i\in\{0,1\}$. Define $V(f)$ to be the $\F$-linear span of its 2-kernel, that is, all sequences $n\mapsto f(2^e n+r)$ with $e\ge0$, $0\le r<2^e$. Equivalently it is the smallest linear subspace containing $f$ that is stable under $D_0,D_1$.
+\begin{lemma}[Digit intertwining]\label{supp:intertwine}
+\[D_0 Z=ZD_0,\qquad D_1 Z=Z(D_0+D_1).\]
+\end{lemma}
+\begin{proof}An even index has only even submasks. An odd index has both $2j$ and $2j+1$ for each submask $j$ of its high part. Split the defining sum accordingly.\end{proof}
+\begin{theorem}[Decimation-span equivalence]\label{supp:rank}
+For every binary sequence $f$,
+\[V(Zf)=Z(V(f)),\qquad \dim_{\F}V(Zf)=\dim_{\F}V(f).\]
+In particular $Zf$ is 2-automatic if and only if $f$ is 2-automatic.\end{theorem}
+\begin{proof}By Lemma~\ref{supp:intertwine}, $Z(V(f))$ is a linear decimation-stable space containing $Zf$. Hence $V(Zf)\subseteq Z(V(f))$. Apply the same inclusion to $Zf$ and use $Z^2=I$ to obtain the reverse inclusion. Since $Z$ is a linear involution, it restricts to an isomorphism of the two spaces. A finite kernel has finite-dimensional span; conversely a finite-dimensional space over a finite field is finite. The standard kernel characterization of automatic sequences now applies~\cite{as}.\end{proof}
+\subsection{Rank preservation at each depth and on finite windows}
+For $e\ge0$, let $V_e(f)$ denote the span of the $2^e$ sequences $f_{e,r}(n)=f(2^en+r)$, $0\le r<2^e$, and let $W_e(f)=\sum_{j=0}^e V_j(f)$. For $N\ge1$, define the rectangular decimation matrix
+\[
+ A_{e,N}(f)=\bigl(f(2^en+r)\bigr)_{0\le r<2^e,\ 0\le n<N}.
+\]
+\begin{theorem}[Depthwise and finite-window equivalence]\label{supp:finiteRank}
+For every binary sequence $f$ and every $e,N$,
+\begin{align*}
+ V_e(Zf)&=Z(V_e(f)), & W_e(Zf)&=Z(W_e(f)),\\
+ \operatorname{rank}_{\F}A_{e,N}(Zf)&=\operatorname{rank}_{\F}A_{e,N}(f).
+\end{align*}
+\end{theorem}
+\begin{proof}
+Writing a submask of $2^en+r$ as $2^ej+t$ gives
+\[
+ (Zf)_{e,r}=Z\left(\sum_{t\sub r} f_{e,t}\right).
+\]
+The matrix $P_e=(\ind_{t\sub r})_{r,t<2^e}$ is lower triangular with unit diagonal (indeed $P_e^2=I$). Thus the row combinations inside $Z$ span precisely $V_e(f)$. Summing over depths and using linearity gives the second equality. For the finite matrix, the same decomposition yields
+\[
+ A_{e,N}(Zf)=P_e A_{e,N}(f) T_N^{\mathsf T},
+ \qquad T_N=(\ind_{j\sub n})_{0\le n,j<N}.
+\]
+Both multipliers are invertible, since each is triangular with unit diagonal. This proves equality of finite ranks, even when $N$ is not a power of two.
+\end{proof}
+This rank statement applies to exact finite-prefix observations and avoids any unproved assumption that the infinite decimation families are already distinguishable inside a particular numerical window.
+\begin{figure}[htbp]
+ \centering\includegraphics[width=\linewidth]{decimation_matrices}
+ \caption{Computed $16\times64$ decimation matrices at depth $e=4$ for the prime indicator (a) and its Newton transform (b). Dark cells denote ones. Although their row patterns look different, the invertible Pascal factors in Theorem~\ref{supp:finiteRank} preserve their rank. Row and column transformations, not visual similarity, explain the equality.}
+ \label{supp:fig:matrices}
+\end{figure}
+
+\subsection{Exact prime ranks}
+\begin{lemma}[Arithmetic separation]\label{supp:separation}
+Let $L_i(n)=c_i n+r_i$ be a finite family of distinct primitive affine forms, where $c_i\ge1$, $r_i\ge0$, $\gcd(c_i,r_i)=1$ and the ratios $r_i/c_i$ are pairwise distinct. For every $i$ there exist arbitrarily large integers $n$ for which $L_i(n)$ is prime and every $L_j(n)$ with $j\ne i$ is composite. Consequently their prime indicators are linearly independent modulo the subspace of finitely supported sequences.
+\end{lemma}
+\begin{proof}
+Fix $i$. For each $j\ne i$, choose a distinct prime $q_j$ dividing neither $c_i c_j$ nor the nonzero integer $c_i r_j-c_j r_i$. This excludes only finitely many primes. By the Chinese remainder theorem choose $n_0$ satisfying $c_j n_0+r_j\equiv0\pmod{q_j}$ for all $j\ne i$. Write $Q=\prod_{j\ne i}q_j$, taking $Q=1$ for a singleton family. For $n=n_0+Qk$, the unwanted forms are divisible by their respective $q_j$ and are composite for large $k$. The desired form is $c_iQk+c_i n_0+r_i$. Its constant term is coprime to $c_i$ by primitivity, and to each $q_j$ by the choice of the determinants. Dirichlet's theorem~\cite{apostol} supplies infinitely many prime values. Evaluating a putative linear relation at arbitrarily large separating indices forces each coefficient to vanish, even after adding a finitely supported sequence.
+\end{proof}
+\begin{theorem}[Exact rank of the prime Newton transform]\label{supp:primeRank}
+Let $a=\ind_{\mathbb P}$ and $b=Za$. For $f=a$ or $b$,
+\begin{align*}
+ \dim V_0(f)&=1, & \dim V_e(f)&=2^{e-1}+1\quad(e\ge1),\\
+ \dim W_0(f)&=1, & \dim W_1(f)&=3,\\
+ \dim W_e(f)&=2^e+2\quad(e\ge2).
+\end{align*}
+In particular the fixed-depth and cumulative ranks are unbounded.
+\end{theorem}
+\begin{proof}
+It suffices by Theorem~\ref{supp:finiteRank} to calculate the ranks for $a$. At depth $e\ge1$, the $2^{e-1}$ odd residues give the primitive forms $2^en+r$ with $r$ odd, so their indicators are independent modulo finite support by Lemma~\ref{supp:separation}. All even residues give the zero sequence except the unique residue of 2 modulo $2^e$. This exceptional row is $\delta_1$ at $e=1$ and $\delta_0$ at $e\ge2$, where $\delta_j(n)=\ind_{n=j}$. It contributes one independent dimension.
+
+Across depths $0$ through $e$, the primitive forms are $n$ and all $2^j n+r$ with $1\le j\le e$ and $r$ odd, $0<r<2^j$. Their ratios are distinct because the fractions with odd numerators are reduced, and the ratio for $n$ is zero. There are $1+\sum_{j=1}^e2^{j-1}=2^e$ such forms. By Lemma~\ref{supp:separation}, their indicators remain independent modulo finite support. At depth one we add $\delta_1$ and at depth two we add $\delta_0$. These two independent delta sequences account for all remaining rows. The stated ranks follow.
+\end{proof}
+\noindent In a least-significant-digit-first model allowing zero padding, two distinct depth-$e$ decimations require distinguishable states after the first $e$ input digits. The rank lower bound is therefore also a lower bound on the number of such states for any generator agreeing with the infinite sequence. For finite-prefix state bounds one must instead use $A_{e,N}$ on the specified prefix, as in the computational section. These are rank bounds, not a claim about optimal state counts or most-significant-digit-first models.
+
+\begin{corollary}[Exact depthwise kernel cardinalities]\label{supp:cardinality}
+For $e\ge2$, the number of distinct depth-$e$ decimations of $a$ and of $b$ is $2^{e-1}+2$. The number of distinct decimations of either sequence through depth $e\ge2$ is $2^e+3$.
+\end{corollary}
+\begin{proof}
+For $a$, at each depth $e\ge2$ the odd rows are distinct and nonzero by Lemma~\ref{supp:separation}; the even rows are exactly $0$ and $\delta_0$. Across depths at most $e$, the primitive forms give $2^e$ independent rows modulo finite support, and the even rows give exactly $0,\delta_0,\delta_1$. For $b$, at any fixed depth $e\ge2$, Proposition~\ref{supp:split} implies that the even rows are exactly the constants $0,1$. There are only $2^{e-1}$ remaining rows, so the exact rank $2^{e-1}+1$ forces them to be distinct and independent modulo the span of $1$. Across depths the even rows give exactly $0,1$ and the sequence $n\bmod2$ (at depth one). Along with $b$ itself and all odd rows through depth $e$, there are at most $2^e+3$ distinct rows including zero. The exact cumulative rank $2^e+2$ forces equality.
+\end{proof}
+The counts distinguish kernel cardinality from linear rank: the zero row contributes to cardinality but not to rank. At depth one there are two rows, and through depth one there are three distinct rows, for both sequences.
+
+\subsection{The odd component alone}
+The even part is periodic, so it is natural to ask how much of the rank obstruction is already present in the odd subsequence. It is possible to determine the exact ranks rather than just infer non-automaticity from interleaving.
+\begin{theorem}[Ranks of the odd component]\label{supp:oddRank}
+Let $g(k)=b(2k+1)$ and $q(k)=a(2k+1)$. For every $e\ge0$,
+\[
+ \dim V_e(g)=\dim V_e(q)=2^e,\qquad
+ \dim W_e(g)=\dim W_e(q)=2^{e+1}-1.
+\]
+All the individual decimation rows of $g$ through depth $e$ are linearly independent; in particular the corresponding number of distinct rows is $2^{e+1}-1$.
+\end{theorem}
+\begin{proof}
+The rows of $q$ at depth $j$ are the indicators of the primitive forms $2^{j+1}n+2r+1$, $0\le r<2^j$. Across depths through $e$, the ratios $(2r+1)/2^{j+1}$ are distinct reduced fractions. By Lemma~\ref{supp:separation}, all $\sum_{j=0}^e2^j=2^{e+1}-1$ rows are independent modulo finitely supported sequences. This proves both formulas for $q$.
+
+Write $h(k)=k\bmod2$. By Proposition~\ref{supp:split}, $g=Zq+h$. For any $j$ and $r$, Theorem~\ref{supp:finiteRank}'s row identity gives
+\[
+ Zg_{j,r}=\sum_{t\sub r}q_{j,t}+Zh_{j,r}.
+\]
+For $j=0$, $Zh=\delta_1$ by Lucas' theorem; for $j\ge1$, $h_{j,r}$ is a constant and its zeta transform is either zero or $\delta_0$. Thus the second term is always finitely supported. At each depth, the matrix of the first row combinations is invertible. Applying these invertible transformations separately at each depth to the independent family of $q$-rows preserves its independence modulo finite support. Any linear dependence among $g$-rows would, after applying $Z$, contradict that independence. This proves the claimed ranks, including the cumulative statement.
+\end{proof}
+This theorem identifies the precise source of complexity after removing the periodic even component. In particular the odd rows already realize the maximum possible rank at every depth, although they contain arbitrarily large constant dyadic cubes from Corollary~\ref{supp:cube}.
+
+\begin{corollary}[Non-automaticity]\label{supp:nonauto} The sequences $b(n)$ and $b(2n+1)$ are not 2-automatic. Neither is eventually periodic; their generating series over $\F$ are transcendental over $\F(x)$.\end{corollary}
+\begin{proof}Theorem~\ref{supp:primeRank} gives unbounded finite-depth rank, hence an infinite kernel for $b$. This also recovers the classical non-automaticity of $a$ (see~\cite{automatic,as}). If $b(2n+1)$ were automatic, its interleaving with the periodic even component would be automatic, a contradiction. Eventual periodicity implies automaticity. Christol's theorem gives the assertion about algebraicity~\cite{christol}.\end{proof}
+For completeness the global conclusion about $b$ can alternatively be read from the classical formal-series identity
+\[\sum_{n\ge0}b(n)x^n=\frac{1}{1+x}\sum_{n\ge0}a(n)\left(\frac{x}{1+x}\right)^n.\]
+The rational substitution is involutive in characteristic two. It preserves algebraicity in both directions. The rank equivalences are stronger operator-level statements than this algebraicity argument. Its novelty relative to the automatic-sequence literature is not asserted here.
+
+\FloatBarrier
+\section{Finite computations and certificates}
+The experiments serve three purposes: to check the arithmetic transform independently of the difference-array interpretation, to measure the number of terms needed in a concrete block representation, and to observe at what finite lengths the infinite-row rank becomes visible. They are not used in place of the proofs above.
+\subsection{Transform algorithm and support density}
+For a window $N=2^w$, initialize the prime indicator by the sieve of Eratosthenes and compute the binary zeta transform using $w$ butterfly stages. At stage $j$, XOR the coefficient at index $n-2^j$ into that at $n$ whenever bit $j$ of $n$ is set. This takes $w2^{w-1}$ XOR operations and $O(2^w)$ storage. The inverse uses the same algorithm. The accompanying Python program checks exact inversion over $2^{22}$ indices and verifies the even component at every index in this window.
+\begin{table}[ht]
+\centering
+\begin{tabular}{rrrr}\toprule
+$N$&Even ones&Odd ones&Odd density\\\midrule
+256&64&60&0.468750\\
+4096&1024&1038&0.506836\\
+65536&16384&16338&0.498596\\
+1048576&262144&262108&0.499931\\
+4194304&1048576&1049162&0.500279\\\bottomrule
+\end{tabular}
+\caption{Counts in $[0,N)$; densities among the $N/2$ odd indices. Even density is identically $1/2$ for the tabulated powers of two.}
+\end{table}
+\begin{conjecture}The natural density of the odd support among odd indices exists and is $1/2$, i.e. $\lim_{N\to\infty}N^{-1}\sum_{k=0}^{N-1}b(2k+1)=1/2$, with the sum here in the integers.\end{conjecture}
+The finite counts are compatible with this conjecture but do not establish it, even along powers of two.
+
+\paragraph{An exact cancellation criterion.}
+For $r=1,3$ set $a_r(j)=a(4j+r)$ and $u_r(m)=(Za_r)(m)$.
+Write $C(N)=\sum_{k<N}b(2k+1)$, reading each bit as an integer.
+Then
+\[
+ D(M)=\sum_{m<M}(2u_1(m)-1)u_3(m),\qquad
+ C(2M)=M+D(M).
+\]
+Indeed, splitting the submask sum by its low bits gives
+$b(4m+1)=u_1(m)$ and
+$b(4m+3)=1+u_1(m)+u_3(m)$ in $\F$.
+The extra unit comes from the prime $2$. If $u_3(m)=0$ the two bits are complementary. If $u_3(m)=1$ they both equal $u_1(m)$. Summing their integer contributions proves the formula. One unpaired bit changes the centered count by exactly $1/2$ in absolute value, hence
+\[
+ \left|C(N)-N/2-D(\lfloor N/2\rfloor)\right|\le 1/2.
+\]
+Consequently the conjecture is equivalent to $D(M)=o(M)$. In particular, among the indices with $u_3=1$, the numbers with $u_1=1$ and $u_1=0$ must differ by $o(M)$. The equivalence is formalized in \texttt{Bias.densityLimit}. Proving this cancellation remains open here.
+
+\paragraph{A sufficient second-moment bound.}
+For a positive integer $H$, let
+\[
+ d_k=D(\min((k+1)H,M))-D(\min(kH,M)),\qquad
+ E_H(M)=\sum_{k=0}^{\lfloor M/H\rfloor} d_k^2 .
+\]
+Telescoping and Cauchy--Schwarz give
+$D(M)^2\le(\lfloor M/H\rfloor+1)E_H(M)$.
+Thus it suffices to find one constant $C>0$ such that for each fixed $H$ we have $E_H(M)\le CM$ for all sufficiently large $M$. Indeed, for $M\ge H$ this gives $|D(M)|/M\le\sqrt{2C/H}$, and one can choose $H$ arbitrarily large before taking $M$ to infinity. Lean verifies this implication in \texttt{Energy.density}. Establishing the uniform constant for these prime sequences remains an additional analytic problem.
+
+\subsection{A complete worked example through index 100}
+For $0\le n\le100$, there are 47 nonzero Newton coefficients. The following 14 disjoint masked blocks cover their support exactly:
+\[\begin{gathered}
+(2,60),(66,28),(11,80),(17,72),(5,64),(23,8),(39,16),\\
+(41,2),(73,4),(49,0),(67,0),(95,0),(97,0),(98,0).
+\end{gathered}\]
+Each pair denotes $(v,M)$. Equation~\eqref{supp:blockeval} reconstructs all 101 prime indicators with zero errors. This is a 70.2\% reduction in the number of binomial parity terms. The next proposition certifies optimality among disjoint block partitions; no optimality claim is made for arbitrary XOR decompositions or bit complexity. The transform computation already requires the prime indicator as input.
+\begin{figure}[htbp]
+ \centering\includegraphics[width=\linewidth]{prime_reconstruction}
+ \caption{Full 101-term experiment. (a) The triangular array of successive XOR differences of the prime indicator; the gold first-column entries are precisely the support. (b) Each row evaluates one of the 14 pairs $(v,M)$ using (\ref{supp:blockeval}). The final two rows compare their XOR with the input prime indicator. They agree at every index, including 0, 1 and 100.}
+ \label{supp:fig:prime}
+\end{figure}
+For clarity, the first two blocks contain all 24 indices $n\equiv2\pmod4$ through 94; the singleton 98 completes the periodic even part. The other eleven blocks describe the 22 odd coefficients. The exact finite formula is
+\begin{align*}
+ a(n)={}&\binom{n+60}{62}+\binom{n+28}{94}+\binom{n+80}{91}
+ +\binom{n+72}{89}\\
+ &+\binom{n+64}{69}+\binom{n+8}{31}+\binom{n+16}{55}
+ +\binom{n+2}{43}\\
+ &+\binom{n+4}{77}+\binom n{49}+\binom n{67}
+ +\binom n{95}+\binom n{97}+\binom n{98}\pmod2,
+\end{align*}
+for $0\le n\le100$. Ordinary integer addition occurs in the upper and lower binomial arguments; only the outer sum is in $\F$. The identity does not assert primality recognition beyond this window.
+
+\begin{proposition}[Optimal disjoint partition through 100]\label{supp:optimal}
+Among partitions of $S\cap[0,101)$ into masked blocks contained in that set, the minimum number of blocks is exactly 14.
+\end{proposition}
+\begin{proof}
+The displayed partition supplies the upper bound. For the lower bound take the following 14 support indices:
+\[
+ T=\{5,11,23,39,41,46,49,67,70,77,89,95,97,98\}.
+\]
+If a masked block contains two distinct integers $x,y$, it must contain the smallest such block, $B(x\mathbin{\&}y,x\mathbin{\oplus}y)$. For each of the $\binom{14}{2}=91$ pairs in $T$, this smallest block contains at least one index outside $S\cap[0,101)$. This is a finite certificate, checked by direct submask enumeration in the accompanying program, which also verifies all 14 indices belong to $S$. Thus every admissible block contains at most one element of $T$, proving the lower bound. Equivalently, the finite certificate can be verified using only trial division and the parity formula of Section~\ref{supp:sec:coordinates}.
+\end{proof}
+The lower bound also holds for ordinary unions of blocks contained in the support, but not necessarily for XOR representations admitting blocks with points outside the support that cancel. No optimality claim is made for those representations. U1 identifies minimum overlapping XOR representations with exclusive-sum-of-products (ESOP) minimization, a different optimization problem.
+\begin{figure}[!htbp]
+ \centering\includegraphics[width=.69\linewidth]{certificate}
+ \caption{Complete 91-pair certificate for the lower bound. The entry at row $x$, column $y$ is a vertex of the smallest block containing both, but outside the target support. Some witnesses, such as 102, lie outside the prescribed window and are therefore also forbidden. The blank lower triangle is redundant. Each entry can be checked by the binary submask relation and trial division.}
+ \label{supp:fig:certificate}
+\end{figure}
+\subsection{Finite decimation ranks}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{rrrrr}\toprule
+Depth $e$ & Columns $N$ & Rank of $a$ & Rank of $b$ & Infinite rank\\\midrule
+4 & 262144 & 9 & 9 & 9\\
+6 & 65536 & 33 & 33 & 33\\
+8 & 16384 & 129 & 129 & 129\\
+10 & 4096 & 513 & 513 & 513\\
+11 & 2048 & 1025 & 1025 & 1025\\
+12 & 1024 & 1024 & 1024 & 2049\\\bottomrule
+\end{tabular}
+\caption{Exact binary elimination on $A_{e,2^{22-e}}(a)$ and $A_{e,2^{22-e}}(b)$. At depth 12 the finite matrix reaches its column bound, not its infinite rank.}
+\label{supp:tab:ranks}
+\end{table}
+The numerical ranks in Table~\ref{supp:tab:ranks} were computed independently on both sequences by bit-packed Gaussian elimination over $\F$. They agree exactly with Theorem~\ref{supp:finiteRank} and attain the infinite rank through depth 11. In particular a finite computation already certifies a rank of 1025, without invoking Dirichlet's theorem for that finite bound. At depth 11 the finite rows also attain the exact cardinality 1026 of Corollary~\ref{supp:cardinality}.
+
+The new odd-component theorem was checked separately. For both $q(k)=a(2k+1)$ and $g(k)=b(2k+1)$, the fixed-depth and cumulative finite matrices attain the claimed infinite ranks at every depth from 0 to 9, using $N=2^{21-e}$ common columns. At depth 9 this gives rank 512 for the fixed-depth matrices and 1023 for the matrices containing every row from depth 0 through 9. The computation also compares the first six Rule~30 Newton supports with direct lattice evolution and checks the Rule~90 realization for 64 difference orders (0 through 63). These checks are independent of the symbolic derivations.
+
+\begin{figure}[htbp]
+ \centering\includegraphics[width=\linewidth]{density_rank}
+ \caption{Two different numerical observations on the same transform. (a) Odd-support densities on consecutive dyadic windows for $4\le w\le22$; the dashed line is the conjectured limit $1/2$, not a proved asymptote. (b) Exact infinite ranks, measured finite ranks, and the number of columns available from the $2^{22}$-entry experiment. The finite rank at depth 12 is bounded by the sample length, so it cannot attain the infinite rank 2049.}
+ \label{supp:fig:observations}
+\end{figure}
+\FloatBarrier
+\FloatBarrier
+
+\FloatBarrier
+\part{Encoded states, sparse recovery and exact certificates}
+\section{From the constructive recurrence to a packed prime generator}\label{supp:sec:dnws}
+The algorithm in Section~\ref{supp:sec:construct} represents an entire dyadic correction in Newton coordinates. Its dense and blockwise implementations establish correctness, but their cost is not competitive with packed sieving. A different question is whether a small \emph{local} Newton state can retain all the information of a practical wheel while permitting exact arithmetic updates. The companion study of dyadic Newton syndromes~\cite{dnws3}, completed on 13 December 2026, supplies the starting point. We recover its actual source and benchmark logs, rather than extrapolating from its preliminary timing. Here we incorporate its lossless wheel representation, extend it to direct encoded-state marking, and connect the resulting local coefficients to the global Newton support of Sections~\ref{supp:sec:construct} and~\ref{supp:sec:rankglobal}.
+
+\subsection{Which coefficients determine a prime block?}
+For a finite block $v\in\F^{2^w}$, let $c=Zv$. Identify an index $j$ with its binary vector $(j_0,\ldots,j_{w-1})$. For $A\subseteq\{0,\ldots,w-1\}$ write $t_A=\sum_{i\in A}2^i$. Then
+\[
+ c(2^w-1-t_A)=\sum_j v(j)\prod_{i\in A}(1+j_i).
+\]
+Thus high-index Newton coefficients are Boolean moments of the support. This observation connects the binomial boundary of Rule~90 to the standard Reed--Muller measurement system. For its equivalence to classical sparse interpolation see Roth and Benedek~\cite{rb}. The following threshold, obtained in the companion study, makes the required amount of information precise.
+\begin{theorem}[Sharp recovery threshold for complete degree layers]\label{supp:thm:sparse}
+Let $1\le s\le 2^w$. The coefficients indexed by $2^w-1-t_A$, with $|A|\le d$, distinguish all binary vectors of weight at most $s$ if and only if
+\[
+ d\ge\min\{w,\lfloor\log_2(2s)\rfloor\}.
+\]
+For $d<w$, the kernel has minimum nonzero weight $2^{d+1}$.
+\end{theorem}
+\begin{proof}
+The products $\prod_{i\in A}(1+j_i)$ span all Boolean polynomials of degree at most $d$. Their orthogonal space is the dual of the binary Reed--Muller code, with minimum weight $2^{d+1}$~\cite{rmcodes}. For completeness, the distance follows by induction: at $d=0$ every nonzero kernel vector has even weight; splitting the last variable for $d>0$ shows that both slices are orthogonal to polynomials of degree at most $d-1$. If both are nonzero each has weight at least $2^d$; if one is zero the other satisfies the original degree-$d$ constraints on $w-1$ variables, giving the same bound or forcing it to vanish. A coordinate cube of dimension $d+1$ attains the bound. Two vectors of weight at most $s$ can differ by at most $2s$ positions, and any minimum-weight kernel vector splits into two supports of size $2^d$. For $d=w$ the complete transform is invertible. This proves both directions.
+\end{proof}
+This is a coding-theoretic application, not a new Reed--Muller distance formula. A sparse decoder needs a valid weight bound or an independent certificate: the presence of a light solution does not exclude a heavier solution with the same measurements. Primes do not obey an unconditional small weight bound on every finite block. A wheel, in contrast, provides a known set of possible positions and hence an unconditional lossless linear encoding.
+
+\begin{theorem}[Wheel-restricted Newton coordinates]\label{supp:thm:wheelcode}
+For any candidate set $J\subseteq[0,2^w)$ of size $r$, there exist $r$ Newton rows $K$ such that the matrix $A_{ki}=\ind_{J_i\sub k}$, $k\in K$, is nonsingular. One can choose these rows greedily in nondecreasing Boolean degree $\operatorname{wt}(2^w-1-k)$. Every support contained in $J$ is represented by $r$ bits $c=Av$ and decoded by $A^{-1}c$. No lossless binary encoding of all such supports can have a smaller worst-case fixed length.
+\end{theorem}
+\begin{proof}
+The complete Pascal matrix is invertible, so its restriction to $r$ columns has rank $r$. Greedy row elimination selects an independent basis. The information lower bound is $\log_2(2^r)=r$.
+\end{proof}
+The theorem does not say that the Newton encoding needs fewer bits than a packed wheel. It gives the same optimal fixed-length storage in a basis directly compatible with the earlier support algebra. Any speed claim must therefore compare the encoded algorithm with a wheel using the same candidate set and implementation strategy.
+
+\subsection{The eight-bit DNWS packet}\label{supp:sec:packet}
+The modulo-30 wheel discards multiples of 2, 3 and 5. In packet $q$ its possible prime residues are
+\[
+ R=(1,7,11,13,17,19,23,29),\quad J=(0,3,5,6,8,9,11,14).
+\]
+Here $J_i=(R_i-1)/2$ is a local odd coordinate. Embed these eight positions into a 16-cell dyadic cube, with all remaining entries zero. The greedy row selection in the recovered implementation gives
+\[
+ K=(15,7,11,13,14,3,5,9),\qquad A_{ki}=\binom{k}{J_i}\bmod 2.
+\]
+The matrix, with rows stored as low-to-high bit masks, has decimal row values $(255,\allowbreak 15,\allowbreak 115,\allowbreak 53,\allowbreak 153,\allowbreak 3,\allowbreak 5,\allowbreak 49)$. Its inverse is precomputed by exhaustive byte lookup; the recovered implementation uses GFNI instructions for the matrix and its inverse, operating on 64 packets per AVX-512 vector. All 256 byte states were validated. Figure~\ref{supp:fig:packetmatrix} shows the construction.
+\begin{figure}[htbp]
+ \centering\includegraphics[width=\linewidth]{dnws_matrix}
+ \caption{A modulo-30 wheel packet is embedded into a dyadic 16-cell block. The eight selected Newton rows form an invertible binary matrix; they store every possible wheel mask in exactly one byte. This local coordinate system is distinct from the absolute dyadic indexing of the global support.}\label{supp:fig:packetmatrix}
+\end{figure}
+
+\begin{theorem}[Composite elimination as a Newton projection]\label{supp:thm:project}
+Write $a_i=Ae_i$ for the $i$th column of $A$ and $u_i^T=e_i^TA^{-1}$. Erasing candidate $i$ is exactly the update
+\begin{equation}\label{supp:eq:projector}
+ \boxed{c\longmapsto L_i c=c+a_i(u_i^Tc),\qquad L_i=A(I+e_ie_i^T)A^{-1}.}
+\end{equation}
+These maps are commuting idempotents. For any set of exclusions $E$, their product has rank $8-|E|$ and equals $A D_E A^{-1}$, with $D_E$ diagonal and zeros precisely in $E$. In particular, repeated or overlapping prime-divisor exclusions cannot incorrectly toggle a composite back on.
+\end{theorem}
+\begin{proof}
+In candidate coordinates erasure replaces only entry $i$ by zero. Its matrix in characteristic two is $I+e_ie_i^T$. Conjugation by $A$ gives (\ref{supp:eq:projector}). The diagonal matrices commute, are idempotent and have the indicated rank; conjugation preserves these properties.
+\end{proof}
+This supplies a finite-dimensional version of the OR-product of Section~\ref{supp:sec:construct}. The zero-extended wheel mask is a function on the cube, intersection of survival masks is its pointwise product, and the full zeta transform converts that product into OR convolution. Restricting to the eight chosen independent rows gives exactly the conjugated projections. The local matrix is therefore not an unrelated encoding added to the earlier paper: it is a lossless finite quotient of the same Boolean multiplication, with the restriction to wheel-compatible positions made explicit.
+
+\subsection{Two algorithms and an initialized recursive implementation}
+The recovered DNWS Revision~3 marks composite candidates in the packed coordinate $v$, then encodes and decodes each completed segment. That round trip verifies the Newton representation but does not demonstrate that the transform accelerates marking. The revised algorithm in \texttt{dnws\_projection.cpp} instead keeps the segment in $c$ coordinates after its periodic presieve is initialized. For each of the eight residue lanes, the table $c\mapsto L_ic$ contains 256 entries. Clearing a multiple becomes a single byte-state lookup. The restoration of the fixed presieve primes and the removal of padding are also performed by encoded updates. Decoding is delayed until the list is emitted, or omitted when packet syndromes are the desired output. The presieve itself is constructed in ordinary wheel coordinates and then encoded; we do not claim that every initialization instruction operates in Newton coordinates.
+
+For an upper limit $N$, the following is the recursive form of the algorithm; it uses the fixed modulo-30 and grouped-presieve constants from the recovered implementation. The dynamic small-prime list is obtained recursively, not supplied by an external primality oracle.
+\begin{enumerate}
+\item For $N\le5$ return the appropriate subset of $\{2,3,5\}$. Otherwise recursively generate the primes up to $\lfloor\sqrt N\rfloor$.
+\item Partition the interval into 30-packets and cache-sized segments. Initialize each candidate byte to the grouped periodic mask for the small fixed presieve primes (through 41 in the benchmark). Encode the segment by $A$.
+\item For each remaining previously generated prime $p\le\sqrt N$, visit the wheel-compatible multiples $pq$ with $q\ge p$, using the repeating wheel gaps $(6,4,2,4,2,4,6,2)$. At each visited packet apply (\ref{supp:eq:projector}) to the affected residue lane. For the presieve exceptions, restore their own lanes; remove 1 and clear all padding above $N$.
+\item Decode each byte by $A^{-1}$ and emit its surviving integers $30q+R_i$, along with the exceptions $2,3,5$ when in range. Alternatively retain the byte syndromes without emitting a prime list.
+\end{enumerate}
+\begin{theorem}[Correctness of the encoded segmented sieve]\label{supp:thm:encodedcorrect}
+The recursive algorithm emits precisely the primes up to $N$. After each update its packet states equal the Newton encoding of the corresponding ordinary wheel states.
+\end{theorem}
+\begin{proof}
+Induct on $N$. The recursive call has a strictly smaller limit and supplies all possible dynamic sieving primes. The grouped presieve masks discard exactly the fixed-prime multiples, and the restoration excludes only the primes themselves from that clearing operation. A composite coprime to 30 has a smallest prime divisor $p\le\sqrt N$ and a wheel-compatible cofactor $q\ge p$; it is either precleared or visited by the loop for $p$. No prime greater than the presieve cutoff is visited, since all visited products have both factors greater than one. The wheel excludes only multiples of 2,3,5, whose prime exceptions are emitted separately. Finally, Theorem~\ref{supp:thm:project} and invertibility of $A$ preserve the ordinary mask invariant at every encoded step. This proves correctness, including non-dyadic endpoints after padding removal.
+\end{proof}
+With a fixed wheel and fixed presieve tables, the marking algorithm has the usual $O(N\log\log N)$ upper bound in word operations, plus output and initialization. The cache segment and sieving-prime list are working storage, excluding the output and optional boundary. In particular, an output list of $\pi(N)$ 32-bit integers is not a constant-memory computation. The recursive small-prime generation does not change the stated upper bound. This is an exact implementation of the arithmetic sieve in the coordinates of the support calculus, not a new asymptotic complexity class.
+
+\subsection{Recovering the actual global Newton support}\label{supp:sec:globalpack}
+The local packet is 15 odd-coordinate positions wide, while its Newton embedding has length 16. Concatenating packet syndromes therefore does \emph{not} give the global Newton support. We need an explicit stitching operation. Let $s_q=Av_q$ denote the packet syndrome, and let $q_o(j)=\ind_{\mathbb P}(2j+1)$. Then
+\begin{equation}\label{supp:eq:scatter}
+ q_o(15q+J_i)=(A^{-1}s_q)_i,
+ \qquad b_o=Zq_o,
+\end{equation}
+with zero noncandidate entries except for the separately inserted primes 3 and 5. Equation~(\ref{supp:eq:scatter}), followed by the odd-coordinate identity of Section~\ref{supp:sec:coordinates}, recovers the full Newton coefficients, including the periodic even component.
+
+For genuinely aligned dyadic blocks there is a second, useful stitching identity. If $L=2^w$, $q_o(Lj+t)=v_j(t)$, and $c_j=Z_wv_j$, then Lucas's theorem gives
+\begin{equation}\label{supp:eq:stitch}
+ (Zq_o)(Lk+t)=\sum_{j\sub k}c_j(t),\qquad 0\le t<L.
+\end{equation}
+Indeed $Lj+r\sub Lk+t$ is equivalent to $j\sub k$ and $r\sub t$. Thus the global transform factors into local transforms and a second high-index transform. This is an exact multiscale relation, not an independence assumption about prime blocks.
+
+For the practical 30-packets we implement (\ref{supp:eq:scatter}) directly. A BMI2 parallel deposit instruction maps the eight decoded lanes to the fixed 15-bit mask $\sum_{i=0}^7 2^{J_i}$; the result is shifted by $15q\bmod64$ into one or two 64-bit words. This replaces a loop over set lanes by one deposit and at most two word writes per packet. The packed transform uses six intra-word butterfly masks and then wordwise XOR butterflies on the high bits. It generates $b_o$ without constructing an explicit prime vector. For an odd-domain padded to $2^w$ bits, the butterfly uses $O(2^w w/64)$ word operations for the high-bit stages plus linear intra-word work, and $O(2^w/64)$ words for the array. This is a separate output mode: the time to generate an explicit prime list is not the time to generate the full global boundary.
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.83\linewidth]{dnws_deposit}
+ \caption{Packet-to-indicator conversion only, measured once at each bound on the new host. Parallel deposit and set-bit scatter produced identical packed arrays. At $10^9$ the measured times were 70.6 and 416.4 ms, respectively; this is not an end-to-end prime enumeration speedup.}\label{supp:fig:deposit}
+\end{figure}
+
+\subsection{Relation to parity sieves and sparse syndrome generation}
+The recovered companion study also includes an independent way to generate syndromes from quadratic representations rather than from prime marking. Harvey's parity identity~\cite{harvey}, building on the quadratic-form sieve tradition~\cite{atkin}, expresses the prime indicator of an odd squarefree integer as the parity of representations by $a^2+4b^2$, $a^2+2b^2$, and $a^2-2b^2$ with $a$ odd positive, $b$ positive, and $a\ge2b$ for the negative form. Squarefree filtering is essential. For each represented integer in a wheel-compatible lane the corresponding column of the selected Newton matrix can be accumulated by XOR, followed by exact wheel decoding and square filtering. The earlier C++ prototype and its source are retained in the supplementary archive. This is a distinct parity-sieve route to syndromes; its prime-generating number-theoretic identity is not a discovery of U7. The Reed--Muller threshold in Theorem~\ref{supp:thm:sparse} explains which Newton measurements can be used when a light-block assumption or certification is justified. The present packed projection benchmarks instead concern Eratosthenes-style composite elimination, not quadratic representations. We keep the two methods separate to avoid conflating their arithmetic and complexity.
+
+\subsection{Reproduced data and new experiments}\label{supp:sec:dnwsbench}
+The recovered Revision~3 data were produced on an AMD EPYC 9V74, single-threaded, with CPU affinity and rotating method order. At $N=10^9$ the median of five runs was 901.266 ms for the old allocation-matched packed sieve, 708.474 ms for DNWS with an explicit encode/decode round trip, and 486.567 ms for the otherwise identical wheel-only control. All complete sorted prime vectors were compared to an independent byte sieve. The earlier 331.782 ms result was from a different run and is not the final controlled median. The official \texttt{primesieve} library could not be obtained in that experiment, despite a direct comparison harness being supplied. Its official algorithm uses segmented Eratosthenes, wheel factorization and bucket sieving~\cite{primesieve}. A comparison with our own packed code is not an industrial \texttt{primesieve} benchmark.
+
+The new experiment uses the recovered source unmodified as a baseline, alongside the encoded projection implementation, the matching ordinary-marking template instantiation and the recursively seeded variant. The host reports an Intel Xeon Platinum 8573C with GFNI, BMI2 and AVX-512. All methods use a 32 KiB packet segment, where applicable, the same output reserve formula and a complete sorted 32-bit output vector. Static tables and reference validation are outside the timed interval. Each method is warmed up and checked against the independent byte sieve; the order rotates by repetition on one pinned CPU. Seven repetitions at $10^6,10^7,10^8$ and three complete repetitions at $10^9$ are reported. An interrupted earlier six-method run at $10^9$ is retained but excluded from the final table. A separate completed four-method pilot with five billion-point repetitions is also retained; it is not pooled with the final run. All times are elapsed milliseconds; the raw files retain each measurement and full ranges. The industrial library is again unavailable on this host. A conditional compile path is supplied, but no official timing is claimed.
+\begin{table}[htbp]
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{rrrrrrr}\toprule
+$N$ & Old packed & Recov. wheel & Roundtrip & Encoded & Matched & Recursive\\\midrule
+$10^6$ &0.315&0.224&0.261&0.250&0.204&0.262\\
+$10^7$ &3.781&2.325&2.694&2.616&2.257&2.659\\
+$10^8$ &45.267&28.715&29.652&27.276&26.893&27.451\\
+$10^9$ &665.655&428.717&428.376&473.473&406.868&416.434\\\bottomrule
+\end{tabular}
+\caption{New local prime-list benchmarks (median ms, inclusive $N$). Old packed and recovered wheel/roundtrip are the archived implementations; matched and encoded use the same new marking template. Recursive additionally computes its dynamic small-prime list by recursion. No industrial library was linked.}\label{supp:tab:dnwsnew}
+\end{table}
+\begin{figure}[htbp]
+ \centering\includegraphics[width=\linewidth]{dnws_benchmarks}
+ \caption{New same-host benchmarks. The right panel shows the complete observed min--max range at $10^9$, not confidence intervals. The encoded-state algorithm is competitive with the matched wheel, but these data do not establish an intrinsic speed advantage over the same wheel without the transform.}\label{supp:fig:dnwsbench}
+\end{figure}
+At $10^9$, all six variants return the same 50,847,534 primes. The recursive encoded variant is about $1.60\times$ faster than the older allocation-matched packed baseline in this run, but about $2.4\%$ slower than the matched ordinary marking control. The latter is the relevant ablation. The direct encoded marking median is 473.473 ms, and the range of the measurements is substantial. The completed four-method pilot obtained 407.690 ms for encoded marking versus 444.469 ms for the recovered wheel, but those are not matched-template controls. We do not infer an intrinsic advantage from either comparison. The new achievement is direct, exact arithmetic on the encoded bytes with competitive practical cost, together with a substantially faster packet-to-indicator conversion.
+
+The exhaustive finite checks cover all 256 byte states, 8 erasure idempotents and 64 ordered pairs of commuting projections, and every upper limit from 2 through 1499. At each benchmark limit, the encoded and decoded implementations emit identical full vectors; the packet-only mode gives identical syndrome arrays. In the billion-point run, the global odd indicator reconstructed from 33,333,334 packet syndromes agrees bit for bit with the independent reference, the packed transform produces an odd Newton boundary on $2^{29}$ padded indices, and its inversion recovers every prime. Its padded Newton support has weight 268,424,332; the padding means that this count is not the support cardinality on the unpadded interval. These tests are separate from the timed prime-list output. The global transform and the bit-deposit conversion are not included in the enumeration timings. Thus the practical implementation supplies both the prime list and, on request, the actual mathematical object studied in U7.
+\FloatBarrier
+
+
+\FloatBarrier
+\section{Context-dependent Newton states and certified sparse recovery}\label{supp:sec:adaptive}
+The fixed packet of Section~\ref{supp:sec:packet} uses eight bits for eight wheel-compatible lanes. This is optimal if all $256$ candidate masks are possible. It is not optimal once a known modular restriction excludes some lanes. The practical objective of this revision is to reduce the number of Newton coefficients that the sieve actually stores, rather than only reduce the number of visible terms in a post hoc representation. We distinguish two routes: a deterministic context obtained from earlier small primes, and sparse recovery under an independently certified bound on the number of surviving candidates.
+
+\subsection{The obstruction to a universal compressed linear marking rule}
+\begin{theorem}[Erasure-stable linear quotients]\label{supp:thm:quotient}
+Let $B:\F^r\to\F^k$ be a linear measurement map. For each coordinate $i$ suppose a map $F_i$ (not necessarily linear) satisfies $F_i(Bv)=BD_iv$ for every $v\in\F^r$, where $D_i$ erases coordinate $i$. Then $\ker B$ is spanned by coordinate vectors. If $B$ distinguishes zero from every singleton, then $\ker B=0$ and $k\ge r$.
+\end{theorem}
+\begin{proof}
+For $x\in\ker B$, the states $x$ and $0$ have equal measurements, so $BD_ix=0$. Thus $\ker B$ is stable under every $D_i$. If $x_i=1$, then $x+D_ix=e_i\in\ker B$. Every kernel vector is therefore a sum of coordinate vectors that themselves lie in the kernel. A measurement distinguishing every singleton from zero has no such coordinate vector.
+\end{proof}
+A change of basis cannot evade this obstruction. In particular, six parity bits cannot support arbitrary exact marking on all eight-lane masks and also distinguish every singleton. The way around it is not to disregard information but to reduce the admissible state space using arithmetic knowledge. This explains why a low-weight decoder and a full-state marking algorithm must be designed separately.
+
+\subsection{Context-conditioned basis and dimension-changing transitions}
+For a packet $q$, let $M(q)\subseteq\{0,\ldots,7\}$ be a known admissible lane set, and let $r_q=|M(q)|$. Let $A$ be the original invertible eight-row matrix of Section~\ref{supp:sec:packet}. Write $A[:,M]$ for its restriction to columns in $M$. Select, greedily in the fixed original row order, $r_q$ independent rows $K_M$ of $A[:,M]$. Denote the resulting square matrix by $B_M$. Empty contexts use the unique zero-dimensional state. If $v$ is a candidate vector supported in $M$, store
+\begin{equation}\label{supp:eq:contextencoding}
+ c_M=B_M v_M=(Av)|_{K_M}.
+\end{equation}
+In particular, no extra Newton rows outside the original eight are required.
+\begin{theorem}[Exact context-conditioned marking and contraction]\label{supp:thm:context}
+For every known context $M$, the representation~\eqref{supp:eq:contextencoding} is lossless with precisely $|M|$ bits. If $i\in M$ is cleared, its new state is $B_M D_i B_M^{-1}c_M$, with $D_i$ acting in $M$ coordinates; if $i\notin M$ the update is the identity. If a new known exclusion reduces the context to $M'\subseteq M$, the new state is
+\begin{equation}\label{supp:eq:contraction}
+ \boxed{c_{M'}=B_{M'}\,\pi_{M',M}\,B_M^{-1}c_M,}
+\end{equation}
+where $\pi_{M',M}$ restricts coordinates. These maps compose exactly along nested contexts. For any list of known contexts the total fixed-length information requirement is $\sum_q |M(q)|$ bits, and this bound is attained by concatenating the local codes.
+\end{theorem}
+\begin{proof}
+The restricted columns of an invertible matrix are independent. Greedy row selection thus gives a nonsingular $B_M$. The clearing and contraction formulas follow by decoding, applying the corresponding restriction, and re-encoding. For $M''\subseteq M'\subseteq M$, the two adjacent matrices $B_{M'}^{-1}B_{M'}$ cancel and the restrictions compose. There are exactly $2^{|M|}$ masks supported on $M$, and across independently variable packets the total number is $2^{\sum_q |M(q)|}$. This proves the information lower bound for that admissible family, not a lower bound for the particular deterministic prime sequence.
+\end{proof}
+This is a variable-dimension version of the U1 support product and the encoded projection theorem. An earlier prime can shrink the state itself, provided the excluded lanes are known independently of the unknown state. The context must be available to the decoder; arbitrary unknown excluded lanes cannot be removed for free. When the context is generated by a fixed arithmetic wheel, the packet index suffices to reconstruct it, so no per-packet context tags are required in the archive.
+
+\paragraph{Worked example: a four-bit packet near $47^2$.}
+For packet $q=73$ (integers $2190$--$2219$), presieving by all primes through 41 leaves
+\[
+ 2203,\quad2207,\quad2209,\quad2213.
+\]
+These are lanes $(3,4,5,6)$ of the original eight, with local odd indices $(6,8,9,11)$. The greedy rows are $(15,7,13,14)$ and
+\[
+ B_M=\begin{pmatrix}1&1&1&1\\1&0&0&0\\0&1&1&0\\1&1&0&0\end{pmatrix}.
+\]
+The initial indicator $(1,1,1,1)^T$ has syndrome $(0,1,0,0)^T$, or Newton row support $\{7\}$. The recursively obtained next sieving prime $47$ removes $2209=47^2$. Its column is $(1,0,1,0)^T$, and the active-lane test is one. The new state is $(1,1,1,0)^T$, of support $\{15,7,13\}$. Inverting the four-row system emits $2203,2207,2213$. For example, with upper limit $2219$ the required small primes extend only through 47. This calculation uses four encoded bits during marking; no eight-bit candidate vector is needed in the marking loop. Decoding the complete packet is deferred to output.
+
+\subsection{An exact CRT law for the distribution of state dimensions}\label{supp:sec:contextlaw}
+Let $Q$ be any finite set of primes greater than 5, and put $L=\prod_{p\in Q}p$. Ignore the finitely many prime exceptions and endpoints for this periodic calculation. With $R=(1,7,11,13,17,19,23,29)$, define
+\[
+ M(q)=\{i:30q+R_i\not\equiv0\pmod p\text{ for every }p\in Q\}.
+\]
+The CRT implies that the presieve masks repeat after $L$ packets. The period is usually too large to expand, but its rank distribution can be computed without visiting its packets.
+\begin{theorem}[CRT context distribution]\label{supp:thm:contextlaw}
+For a lane subset $T$, let $\nu_p(T)=|\{R_i\bmod p:i\in T\}|$. Define
+\[
+ F_Q(T)=\prod_{p\in Q}(p-\nu_p(T)).
+\]
+The number $D_Q(M)$ of packets in a complete CRT period with context exactly $M$ is
+\begin{equation}\label{supp:eq:contextmobius}
+ D_Q(M)=\sum_{T\supseteq M}(-1)^{|T|-|M|} F_Q(T).
+\end{equation}
+The generating polynomial for state widths and their mean are
+\begin{align}
+ \sum_M D_Q(M)z^{|M|}&=\sum_T F_Q(T)(z-1)^{|T|},\\
+ \frac{1}{L}\sum_M |M|D_Q(M)&=8\prod_{p\in Q}(1-1/p).
+\end{align}
+Equivalently, adding a new prime $p\notin Q$ updates the integer distribution by the intersection convolution
+\[
+ D_{Q\cup\{p\}}(M)=\sum_{A\cap B=M}D_Q(A)D_{\{p\}}(B).
+\]
+\end{theorem}
+\begin{proof}
+For fixed $p$, the conditions for every lane of $T$ to survive exclude exactly $\nu_p(T)$ distinct residues of $q$ because $30$ is invertible modulo $p$. CRT gives $F_Q(T)$ independent combined choices. Consequently $F_Q(T)=\sum_{M\supseteq T}D_Q(M)$, and ordinary integer Boolean-lattice inversion gives~\eqref{supp:eq:contextmobius}. Summing the identity $z^{|M|}=\sum_{T\subseteq M}(z-1)^{|T|}$ yields the polynomial. Its first derivative at $z=1$ counts single-lane survival and gives the stated mean. CRT also makes the old mask and the new prime's mask independent over the combined period; the new context is their intersection. This proves the convolution.
+\end{proof}
+The integer intersection convolution is the meet-dual of the OR support algebra, but counts contexts rather than taking their parity. It enables a dimension forecast without constructing the full wheel. For $Q=\{7,11,13,17,19,23,29,31,37,41\}$, the period is $10\,141\,675\,450\,907$ packets. The exact mean is $4.352810112$ bits. Only 256 subset counts and an eight-dimensional Boolean inversion were needed. The numerical distribution was also reproduced by iterated intersection convolution, providing an independent computation.
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.94\linewidth]{adaptive_context_law}
+ \caption{Predicted CRT distribution of the context dimension and the observed distribution through $10^9$. The two series nearly coincide; the theory counts full wheel phases, not primes. The finite observed interval includes restoration of the presieve primes and endpoint clipping.}\label{supp:fig:contextlaw}
+\end{figure}
+The reduction is arithmetic rather than a peculiarity of a particular coordinate system. For example, using all primes at most $y$ in a context gives, apart from seed exceptions, $N\prod_{p\le y}(1-1/p)+O(2^{\pi(y)})$ admissible positions in $[1,N]$, by ordinary inclusion--exclusion. Taking $y=\log N$ and using Mertens' product theorem gives $\Theta(N/\log\log N)$ candidate-state bits, including the $O(\pi(y))$ exceptions. This is a storage bound for the specified candidate payload, not a runtime bound or a total workspace bound. An ordinary packed sieve using the identical context attains the same information limit; the Newton encoding provides a compatible coordinate system and exact contraction maps.
+
+\subsection{How far can sparse Newton measurements go?}
+For the eight-lane packet, we exhaustively evaluated all subsets of the sixteen Newton rows, retaining a row set precisely when its syndromes are injective on the prescribed low-weight domain. This is a small exact finite computation, not a statistical fit to observed primes. A separate exact-weight column assumes that the decoder is supplied the integer Hamming weight as side information, whose storage or computation cost is not included in the row count.
+\begin{table}[htbp]\centering\small
+\caption{Minimum number of individual Newton rows for the original eight-lane wheel. Examples refer to the 16-cell embedding, not absolute indices.}\label{supp:tab:sparserows}
+\begin{tabular}{rrrrl}\toprule
+Maximum weight $s$ & Rows & With exact weight & Row-set example (without weight)\\\midrule
+1&4&3&$7,9,11,14$\\
+2&7&6&$0,3,7,8,11,13,14$\\
+3&7&6&$3,5,6,8,9,11,14$\\
+4&8&7&$0,3,5,6,8,9,11,14$\\\bottomrule
+\end{tabular}
+\end{table}
+The test uses the equality $\sigma_K(v)=\bigl(\sum_i [J_i\sub k]v_i\bigr)_{k\in K}$ and enumerates all masks of weight at most $s$. For the exact-weight variant, it tests equality only within the same integer-weight class. Since every subset of smaller size is included, the reported minima are certified by exhaustive enumeration; \texttt{sparse\_rows.py} is a short independent verifier. The six-row impossibility for $s=2$ is thus specific to selecting uncombined Newton rows. It is not a general six-bit impossibility.
+\begin{proposition}[Optimal six-bit linear syndrome for two survivors]\label{supp:prop:six}
+There exists a six-bit linear combination of the original Newton coefficients which distinguishes every eight-lane mask of weight at most two. Six bits are optimal among all binary encodings on this domain. Even with the exact weight supplied, fewer than six \emph{linear} measurements cannot distinguish all pairs.
+\end{proposition}
+\begin{proof}
+There are $1+8+\binom82=37$ masks, so six bits are necessary without weight side information. Regard masks as bytes, and choose a kernel spanned by masks 31 and 227. Its three nonzero masks have weights 5, 5 and 6. Any linear map with this kernel separates two vectors of weight at most two, whose difference has weight at most four. One such measurement matrix has row masks $(3,12,20,37,69,133)$, as checked by row elimination; in the original Newton row order the combination masks are $(32,34,221,93,44,103)$. Since $A$ is invertible this is indeed a map of Newton coefficients. For the last assertion, five or fewer linear measurements on eight bits leave a kernel of dimension at least three. Its even-weight subspace has dimension at least two. Every nonzero even kernel vector must have weight at least six to avoid collisions between equal-weight masks of weight at most two. But any two-dimensional binary subspace has three nonzero vectors whose total Hamming weight is at most 16 (each coordinate contributes zero or two), a contradiction to $3\cdot6>16$.
+\end{proof}
+If a verified bound $\operatorname{wt}(v)\le2$ is known at some stage of a sieve, subsequent erasures preserve it and the six-bit code can be used thereafter. A table on the 37 valid states realizes each clearing operation exactly. In contrast, the presence of a light solution to a compressed syndrome is not itself a proof that the unknown state is light. The context algorithm avoids this problem by using deterministic admissible positions, not an assumed prime density. An independently computed exact count, or a separately certified bound combined with a correct decoder, is a possible future route to stronger compression. The supplied six-bit construction and exhaustive row search establish the local measurement limit, not a general independent prime-counting algorithm.
+
+\subsection{Implementation, benchmarks and actual payload}\label{supp:sec:adaptivebench}
+The new direct prototype \texttt{adaptive\_dnws.cpp} uses the grouped periodic presieve masks through 41, including restoration of the small prime exceptions and clipping of the final packet. It selects a basis for each of the 256 possible contexts, initializes the corresponding variable-length encoded states, and marks multiples of the remaining recursively generated primes by the context-specific projection tables. It packs states contiguously in a bitstream within each segment. Bit offsets and contexts are explicit auxiliary arrays; the mutable state payload is smaller, but the prototype's total workspace is not claimed to be smaller than the fixed-byte implementation. The context dimension is known before any dynamic marking. No assumption about how many primes survive a packet is used.
+
+All $3^8=6561$ valid context/state combinations were checked for invertibility, all erasures for correctness and idempotence, and all $419904$ ordered pairs for commutation. Complete lists agree with an independent sieve for every limit $2\le N<1500$ and through $10^6,10^7,10^8,10^9$. The compact generator can also emit its state bitstream; direct encoded archive output equals the archive extracted from the fixed-byte version through $10^8$. A second implementation, \texttt{adaptive\_archive.cpp}, selects the needed rows directly from the original Newton byte using BMI2 parallel extract, and packs them into a variable-width bitstream. The unpacker reconstructs contexts using the same fixed arithmetic prescription and emits the prime list. Each of three archive trials at $10^9$ was checked against the full independent list, not just its cardinality. The exact bound $N$, format version and fixed context prescription are required metadata, but the packet widths and masks need no separate tags.
+\begin{table}[htbp]\centering\small
+\caption{Completed payload and exact prime-list comparisons. Byte counts include rounding the final compact byte; headers and auxiliary workspace are excluded.}\label{supp:tab:adaptivepayload}
+\begin{tabular}{rrrrr}\toprule
+$N$&Prime count&Fixed bytes&Compact bytes&Reduction (\%)\\\midrule
+$10^6$&78,498&33,334&18,137&45.59\\
+$10^7$&664,579&333,334&181,365&45.59\\
+$10^8$&5,761,455&3,333,334&1,813,676&45.59\\
+$10^9$&50,847,534&33,333,334&18,136,708&45.59\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=.93\linewidth]{adaptive_payload}
+\caption{Exact state-payload reduction at one billion integers. The compact stream is lossless, and all 50,847,534 prime numbers were reproduced. The reduction is relative to the original fixed eight-bit Newton packets, not to an optimally packed identical larger wheel.}\label{supp:fig:adaptivepayload}
+\end{figure}
+The direct compact prototype incurs overhead for reading and updating variable-bit fields. At $10^8$, three completed matched trials give the following median times; the benchmark includes generation of complete lists but excludes the common small-prime list construction. These unpinned trials were executed on the same processor model as the earlier experiments but are not directly comparable to the prior pinned measurements. The attempted timing sweep at $10^9$ was interrupted after a correctness run and some timed trials; no median is quoted for that sweep.
+\begin{table}[htbp]\centering\small
+\caption{Matched local timings in milliseconds. Three complete trials per method at each displayed bound; no comparison against official primesieve.}\label{supp:tab:adaptivebench}
+\begin{tabular}{rrrr}\toprule
+$N$&Fixed DNWS&Context byte&Context packed\\\midrule
+$10^6$&0.254&0.764&1.722\\
+$10^7$&2.639&10.269&15.853\\
+$10^8$&31.491&168.059&209.318\\
+\bottomrule\end{tabular}
+\end{table}
+The archive path separates the fast fixed-byte marking from compression. In three trials at $10^9$, the median additional packing time was $150.585$ ms and the median decompression and complete-list emission time was $663.536$ ms. These are conversion costs, excluding initial sieve generation and excluding disk I/O. They are not speedups over direct enumeration. The packed archive is $2.85$ bits per emitted prime on that interval, versus about $5.24$ for the original fixed-byte packets (including the small-prime exceptions in the denominator). It does not follow that this representation is entropy-optimal for the actual primes.
+
+This revision closes one part of the preceding open question: the number of live Newton bits can actually be reduced under an exact arithmetic context, and the reduced representation supports direct marking. It also exposes a genuine engineering target: a periodic or hierarchical layout with less address overhead, and certified sparse measurements that can be constructed without first producing a dense state. The CRT context law predicts state widths without enumerating the wheel; the quotient obstruction explains why the knowledge of that context matters. These results connect the state-complexity questions in U5 to a real prime generator, while keeping the speed and novelty claims commensurate with the evidence.
+\FloatBarrier
+
+\FloatBarrier
+\section{Certified direct Newton measurements and adaptive sparse decoding}\label{supp:sec:certified}
+The adaptive packet construction of Section~\ref{supp:sec:adaptive} reduces the dimension of a known admissible state. A more demanding question is whether the measurements themselves can be constructed before the target indicator is available. The following extension separates two tasks: the arithmetic certification of a block's weight, and the recovery of its support from a small number of high Newton coordinates. This is a different generator from the fixed-byte DNWS kernel; it need not build a target bitmap, but its signed arithmetic workspace and exact counts are additional computational costs.
+
+\subsection{Which individual Newton rows are indispensable?}
+Let $w\ge1$, $N=2^w$, $\mathcal B_w=\{0,1\}^w$, and $f:\mathcal B_w\to\F$ be an unknown binary state. Write $y=\overline r$ for the bitwise complement of an index $r$ within the $w$-bit cube. For a coordinate set $T\subseteq\{0,\ldots,w-1\}$, let $m_T=\sum_{j\in T}2^j$. The high Newton row at $N-1-m_T$ is exactly the Boolean moment
+\begin{equation}\label{supp:eq:highmoment}
+ \mu_T=(Zf)(N-1-m_T)=\bigoplus_{r\in\mathcal B_w} f(r)\prod_{j\in T}y_j.
+\end{equation}
+Its degree is $|T|$. In particular $\mu_\varnothing$ is the parity of the weight. For the bounded-weight assertion below, the critical-set theorem of Roth and Benedek~\cite[Theorem 2.1]{rb} applies directly. Indeed, put $P(X)=\sum_r f(r)\prod_{i:r_i=1}X_i$. Then $P(x)=(Zf)(x)$ for every binary $x$. An evaluation point with at most $d$ zero bits is exactly one of our rows of degree at most $d$. We include the argument to fix conventions and to handle the separate assumption of known exact weight.
+
+\begin{theorem}[Indispensable Newton rows]\label{supp:thm:indispensable}
+Suppose the unknown support has weight at most $t$, where $1\le t\le N$. Put $d=\min(w,1+\lfloor\log_2t\rfloor)$. A fixed subset of individual Newton rows recovers every such support if and only if it includes every row $\mu_T$ with $|T|\le d$. The minimum number of rows is $\sum_{j=0}^{d}\binom wj$.
+
+If the exact weight $t$ is supplied, set $t_*=\min(t,N-t)$. The cases $t_*=0$ require no measurements. Otherwise put $d_*=\min(w,1+\lfloor\log_2t_*\rfloor)$. The indispensable rows are precisely those with $1\le |T|\le d_*$; the minimum number of fixed individual rows is $\sum_{j=1}^{d_*}\binom wj$.
+\end{theorem}
+\begin{proof}
+For necessity, work in the complemented labels $y$. For every nonempty $T$ of size $k$, the coordinate cube $D_T=\{y:\operatorname{supp}(y)\subseteq T\}$ has the moment vector equal to the single coordinate at $T$: a monomial indexed by $U\not\subseteq T$ vanishes, and for $U\subseteq T$ its sum is $2^{k-|U|}$ modulo two. Hence two supports obtained by splitting $D_T$ into disjoint halves of size $2^{k-1}$ differ in exactly the measurement $\mu_T$. If $k\le d$ these are admissible under the weight bound. Omitting that row cannot be repaired by any selection of other rows, even rows of higher degree. The constant row is similarly indispensable under a weight bound, by comparing the empty support and the singleton $y=0$.
+
+For exact weight $t\le N/2$, pad both halves by the same $t-2^{k-1}$ labels outside $D_T$. This is possible since $t\le N-2^{k-1}$. Their difference is unchanged. For exact weight greater than $N/2$, complement the supports, which changes moments by a known vector and gives the case $t_*$. The constant row is known from the weight.
+
+For sufficiency, any nonzero binary function on a $w$-cube whose moments of degree at most $d<w$ all vanish has weight at least $2^{d+1}$. This standard dual Reed--Muller distance bound can be seen by induction: split the function into $f_0,f_1$ by the last bit. If $f_0+f_1$ is nonzero, its moments through degree $d$ vanish and its weight is at most the weight of the original function. Otherwise $f_0=f_1$, and the moments involving the last bit imply vanishing through degree $d-1$ on $f_1$, yielding the required doubled bound. The base case $d=-1$ is the trivial weight bound 1; when all degrees are measured the Boolean transform is invertible. The difference of two states of weight at most $t$ has weight at most $2t<2^{d+1}$ when $d<w$. Thus the moments determine the support. The exact-weight case follows from the same argument with known constant parity and, when needed, complementing the states.
+\end{proof}
+The theorem is stronger than merely specifying the minimum degree: even a cleverly chosen set of high-degree individual rows cannot replace one of the indispensable low-degree rows. It is not a bound for unrestricted linear combinations of rows, nor for adaptive queries. Those are different measurement models.
+
+\subsection{Adaptive recovery of two survivors is information-theoretically optimal}
+\begin{theorem}[Optimal adaptive pair recovery]\label{supp:thm:pair}
+For $w\ge2$, if the exact weight is known to be two, an adaptive algorithm recovers the two unknown labels using at most $2w-1$ individual Newton rows. This is the minimum possible worst-case number of binary queries, even without restricting the allowed binary queries to Newton coordinates. Weight one requires $w$ bits, which is also optimal.
+\end{theorem}
+\begin{proof}
+Measure the $w$ first-degree rows to obtain $s=y^{(1)}\oplus y^{(2)}$. Since the labels are distinct, choose a coordinate $k$ with $s_k=1$. Exactly one label has bit $k$ equal to one. Its other $w-1$ bits are precisely $\mu_{\{k,j\}}$, $j\ne k$, because the other label contributes zero. The first label $z$ is thus recovered, with $z_k=1$ known, and the other is $z\oplus s$. Complement both labels to recover the original indices. For the lower bound a binary decision tree must distinguish $\binom{2^w}{2}$ possible unordered pairs. Its depth is at least $\lceil\log_2\binom{2^w}{2}\rceil=2w-1$ for $w\ge2$. The weight-one argument uses the $2^w$ possible labels. The $w=1$ exact-two case has only one state and needs no query.
+\end{proof}
+In contrast, Theorem~\ref{supp:thm:indispensable} requires $w+\binom w2$ fixed individual rows for exact-two recovery. Adaptivity changes the measurement complexity from quadratic to linear in the bit width (Figure~\ref{supp:fig:certified_rows}). The count is side information; its computation is not included in the binary-query lower bound. On a near-full block one may recover one or two holes by the same method and then take the complement.
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.92\linewidth]{certified_rows.pdf}
+ \caption{Sharp fixed-row complexity versus optimal adaptive query complexity for a block known to contain exactly two active indices. The count certificate is common side information. At width 16 the counts are 136 and 31, respectively.}\label{supp:fig:certified_rows}
+\end{figure}
+
+\subsection{Arithmetic oracle: signed CRT progressions rather than a candidate bitmap}
+Consider a block of $N=2^w$ odd candidates $L+2r$, $0\le r<N$, with $L>\sqrt{L+2(N-1)}$. Let $Q$ contain all odd primes up to the square root of the largest candidate, and $M=\prod_{p\in Q}p$. These small primes are already available at the corresponding stage of the dyadic generator. For $d\mid M$, define
+\[
+ a_d=(-L\,2^{-1})\bmod d,\qquad
+ n_d=\max\left(0,1+\left\lfloor\frac{N-1-a_d}{d}\right\rfloor\right),
+\]
+with $a_1=0$. Define $\mathcal A_d=\{a_d+dj:0\le j<n_d\}$. By the sieve of Eratosthenes--Legendre and CRT, for every integer-valued weight $g$,
+\begin{equation}\label{supp:eq:weightedlegendre}
+ \sum_{\substack{0\le r<N\\ L+2r\ \mathrm{prime}}}g(r)
+ =\sum_{d\mid M}\mu(d)\sum_{r\in\mathcal A_d}g(r),
+\end{equation}
+where $\mu(d)=(-1)^{\omega(d)}$ on these squarefree divisors is the number-theoretic M\"obius function, not the row moment $\mu_T$. Indeed for each $r$ the total weight multiplying $g(r)$ is the signed sum over all products of small primes dividing $L+2r$, and is 1 exactly when there are none. This is a weighted form of classical Legendre inclusion--exclusion~\cite{apostol,legendre}. The case $g=1$ gives the independent exact weight certificate. With binary weights, signs disappear modulo two and the formula supplies the Newton measurements directly. No target indicator need be constructed. Divisors exceeding the upper endpoint or with $n_d=0$ can be pruned, together with all their extensions. The code stores only nonempty signed progressions, never the full primorial or the full target indicator.
+
+For a progression of length $n$, start $a$ and step $d$, define
+\[
+ F(n,m,d,a)=\sum_{j=0}^{n-1}\left\lfloor\frac{dj+a}{m}\right\rfloor.
+\]
+The bit-$i$ parity of its XOR is $F(n,2^i,d,a)\bmod2$. Thus the first moment $s=\bigoplus r$ of the target prime indices is obtained by XORing the progression XORs, with each computed by a Euclidean floor-sum recurrence~\cite{floorsum}. Removing the integer parts of $d/m,a/m$ and interchanging the remaining Euclidean parameters gives logarithmic arithmetic complexity per bit; the executable supplies the recurrence. The complemented-coordinate first moments in~\eqref{supp:eq:highmoment} follow by XOR with the known weight parity.
+
+To obtain quadratic moments in the chosen coordinate $k$, it suffices to compute the XOR of indices with bit $k=1$. For a progression with odd step $d$, there are two exact methods: intersect it with each interval $[2^k+j2^{k+1},2^{k+1}+j2^{k+1})$, or solve the CRT intersections with residues $b\in[2^k,2^{k+1})$ modulo $2^{k+1}$. In the latter method the progression parameter is congruent to $(b-a)d^{-1}$ modulo $2^{k+1}$. Both intersections are progressions, so floor sums again evaluate the XOR without constructing a bit array. The implementation chooses the smaller number of fragments,
+\[
+ \min\big(2^k,2^{w-k-1}\big)\le 2^{\lfloor(w-1)/2\rfloor}.
+\]
+The corresponding complemented-coordinate quadratic moments are determined by these ordinary-bit moments and the previously known first moments and weight parity. These bounds describe the evaluation of a single progression, not the number of CRT divisors, which may be large.
+
+\paragraph{Worked example: recover the primes from 1001 to 1015.}
+Use $L=1001,w=3$ and the earlier odd primes through 31. The 18 nonempty signed CRT progressions give the following aggregates, grouped by sign:
+\begin{center}
+\begin{tabular}{lrrrr}\toprule
+Sign & Terms & Total lengths & XOR & XOR with bit 1 set\\\midrule
+$+1$ & 8 & 15 & 5 & 5\\
+$-1$ & 10 & 13 & 7 & 3\\\bottomrule
+\end{tabular}
+\end{center}
+The exact count is $15-13=2$. The first XOR is $5\oplus7=2=010_2$, so bit 1 separates the two labels. The conditional XOR is $5\oplus3=6=110_2$, hence the other index is $6\oplus2=4$. The generated primes are therefore $1001+2\cdot4=1009$ and $1001+2\cdot6=1013$. The count and five Newton query bits suffice; no individual target primality test or precomputed target prime indicator is needed in this construction.
+
+\subsection{An initialized block generator and tiled arithmetic kernel}
+The complete generator starts with $\{2,3\}$ and visits the dyadic intervals $[H,2H)$, $H=4,8,\ldots$. For each interval, construct the signed progressions with $L=H+1$ and $N=H/2$; the condition $\sqrt{2H-1}<H$ ensures all required small primes are known. The oracle gives the root count. If it is zero, return nothing. If it is one or two, use the decoder above. A full block can be emitted immediately, and a block with at most two holes can be decoded via its complement. Otherwise split into aligned halves, intersect the progressions with each half and translate the upper half to local indices. Compute one child's count by signed lengths and obtain the other by subtraction from the parent count. Continue recursively, then restore the absolute indices. The process terminates because the widths decrease. Induction on the widths proves exact recovery; induction on $H$ proves the complete prime-generation claim. There is no assumption of random prime distribution or of a sparsity bound for the entire interval.
+
+A tiled variant first distributes the signed progressions into aligned tiles of width $2^b$ in one traversal. If a progression starts at local position $a+di$, the last parameter in its current tile is obtained by a floor division, so whole fragments can be moved at once. Each tile has an exact signed count, and the same adaptive decoder applies locally. This avoids copying large lists at every upper level of the dyadic tree. Tile boundaries are aligned, so local coefficients retain their exact Newton interpretation; global coefficients still require the stitching identity of Section~\ref{supp:sec:dnws}. Neither decoder claims a total-space bound of the number of query bits: progression lists, counts, output storage and the known small-prime list all consume space.
+
+For a matched arithmetic control, replace binary moments at a sparse leaf by the ordinary integer moments $S=\sum r$ and $T=\sum r^2$. Both are evaluated using~\eqref{supp:eq:weightedlegendre} and the elementary formulas for sums of an arithmetic progression and its squares. If the count is two, the indices are $(S\pm\sqrt{2T-S^2})/2$. This independent decoder shares the same CRT and tree machinery, but it does not yield a Newton-query complexity theorem. It helps distinguish the value of the basis from the cost of the arithmetic oracle.
+
+\subsection{Verification, cost, and contribution}
+The Python implementation generates all 43,390 primes below $2^{19}$, starting from the two seeds. Independent tests cover 27,500 conditional-progression cases, 174,251 unordered-pair decodings through width 9, all 502 nonempty coordinate-cube witnesses through width 8, and 39,021 exact-weight padded witnesses. The C++ implementation and its integer control and tiled variants independently reproduce the full list of 295,947 primes below $2^{22}$. A separate reference sieve checks the complete lists after each timed run, not merely their counts. These new bounds concern the direct arithmetic algorithm, not the earlier DNWS implementation verified through $10^9$.
+
+\begin{table}[htbp]\centering\small
+\caption{Direct arithmetic decoding at the exclusive bound $2^{22}$. Five single-thread interleaved runs pinned to one logical CPU (Xeon Platinum 8573C, C++20, \texttt{-O3 -march=native}). All methods generate identical explicit prime lists. Times exclude the independent correctness comparison. Newton query totals exclude exact counts and auxiliary workspace.}\label{supp:tab:certified_benchmark}
+\begin{tabular}{lrrr}\toprule
+Method & Median (ms) & Count queries & Newton bits\\\midrule
+Recursive Newton & 768.000 & 195,057 & 837,537\\
+32-position tiles & 630.184 & 195,102 & 837,478\\
+Integer-moment control & 780.481 & 195,057 & ---\\
+Reference sieve & 24.345 & --- & ---\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=.90\linewidth]{certified_benchmark.pdf}
+\caption{Local timing ranges and medians for the matched arithmetic experiments. Tiling improves the direct Newton prototype, but neither arithmetic decoder approaches the reference sieve's speed.}\label{supp:fig:certified_benchmark}
+\end{figure}
+The 32-position tiled decoder measures 837,478 binary coordinates over 2,097,150 odd target slots after the initial seeds, about 39.9 percent of the dense odd indicator length. This is a count of requested moment bits, not a compressed archive size, an information bound including the count certificates, or a time complexity bound. The oracle processes 683,530 nonempty signed CRT terms across the dyadic stages. Its arithmetic and memory overhead dominate the savings in measurements. The matched benchmark shows a modest but useful improvement within the direct algorithm; a simple sieve is still substantially faster, and no new comparison against the official primesieve library was executed.
+
+The new result is not the invention of Legendre sieving, floor sums, or Reed--Muller decoding. Rather, the coordinate-wise necessity theorem identifies exactly which individual rows cannot be omitted for uniform sparse recovery. The adaptive pair theorem shows how that barrier changes when queries can depend on previous measurements. The weighted CRT oracle makes the measurements genuinely constructive without first computing the target indicator. Together with the contraction theorem of Section~\ref{supp:sec:adaptive}, these results provide two distinct, exact ways to reduce Newton-state requirements: known arithmetic contexts and independently certified sparse blocks. The link to the earlier cellular-automaton work is the same Boolean Newton transform and its high-index support coordinates, now queried selectively rather than propagated as a dense boundary. An exhaustive priority review is still required; none of these claims is a claim of a new industrial prime-sieving record.
+\FloatBarrier
+
+
+\FloatBarrier
+
+\setcounter{section}{15}
+\part{Standalone arithmetic and finite verification}
+\section{A standalone arithmetic engine}\label{supp:sec:standalone}
+The theoretical transfer in the main article specifies an asymptotically optimal algorithm using the cited arithmetic bounds. Here we implement the arithmetic-to-certificate pipeline rather than treating it as a numerical black box. This is a separate implementation result: the supplied program has a finite word-sized domain, and its classical polynomial kernels are not the formal $O(L(\log L)^{5/8})$-size convolution circuit of Chen's Appendix A. We give exact algorithms and proofs for the products, the two-dimensional evaluation layout, the simultaneous counting oracle, and their combination. No unknown prime indicator is supplied to these procedures.
+
+\subsection{Residue-sliced ordinary products}
+Let $A,D$ be finite multisets of integer exponents (negative exponents are allowed). For $0\le r,s<B$, define Laurent polynomials over $\F$ by
+\[
+ F_r(X)=\sum_{a\in A,\ a\equiv r\bmod B}X^{(a-r)/B},\qquad
+ G_s(X)=\sum_{b\in D,\ b\equiv s\bmod B}X^{(b-s)/B}.
+\]
+All sums count multiplicity modulo two. For $r+s=B\gamma+t$ with $0\le t<B$, form the product $F_rG_s$ and accumulate its coefficient of $X^{q-\gamma}$ into syndrome $q$, weighted by the singleton word $\omega_{q,t}$. The weight may depend on $q$ modulo two when the arithmetic wheel context alternates.
+\begin{proposition}[Exact residue-sliced product]\label{supp:prop:bulk-exact}
+The resulting syndrome at index $q$ is
+\[
+ \sigma_q=\bigoplus_{a\in A,\ b\in D:\ \lfloor(a+b)/B\rfloor=q}\omega_{q,(a+b)\bmod B}.
+\]
+For a finite interval, terms outside its endpoints can be discarded before accumulation. No dense target representation is needed.
+\end{proposition}
+\begin{proof}
+Write $a=Bi+r$ and $b=Bj+s$. Then $a+b=B(i+j+\gamma)+t$, so the contribution is precisely the coefficient in the stated ordinary product. Distinct residue pairs partition the original sum. XOR accounts for repeated representations. Translation of each Laurent polynomial by its least quotient changes only the output origin, not its coefficients.
+\end{proof}
+The native implementation provides two exact multiplication kernels. For the integer-packed version, choose a radix $256^k>\min(n_1,n_2)$ for binary input lengths $n_1,n_2$. Encode each polynomial as an integer in that radix, multiply using GMP, extract each radix digit and reduce modulo two. Every integer convolution coefficient is at most $\min(n_1,n_2)$, so there is no digit carry. The other backend packs the polynomials into 64-bit limbs and applies carryless Karatsuba multiplication. The identity
+\[
+ (A_0+X^hA_1)(D_0+X^hD_1)
+ =C_0+X^h(C_m+C_0+C_1)+X^{2h}C_1
+\]
+with $C_0=A_0D_0$, $C_1=A_1D_1$, $C_m=(A_0+A_1)(D_0+D_1)$ proves the recursion. The small-limb base case uses the processor's carryless product instruction. With power-of-two padding and $s$ input limbs, the recurrence $T(s)=3T(s/2)+O(s)$ gives $O(s^{\log_2 3})$ limb operations. This is a genuinely bulk polynomial computation; it is not the sharp sublinear-logarithmic circuit. For small rectangles, direct pair enumeration avoids the overhead of initializing polynomial arrays.
+
+\subsection{The restricted negative quadratic form}
+For the negative form we must count $a^2-2b^2$ only for $a\ge2b$. In the comparison coordinate, the condition is $a^2\ge4b^2$. Both coordinates lie in $[0,2N]$ for any valid represented integer at most $N$. Bisect this common coordinate interval. Pairs with $a^2$ in the upper half and $4b^2$ in the lower half automatically satisfy the restriction, so their weights can be computed by an ordinary product between the upper odd squares and the reflected lower values $-2b^2$. Pairs in the reverse halves are inadmissible. Recurse on the two same-half subproblems, enumerating the remaining pairs directly at the chosen leaf cutoff. Every admissible pair is counted exactly once: either at the first split that separates the two coordinates or at a leaf. Clipping the resulting exponents to $[0,N]$ is exact. The finite code chooses a pair-count cutoff; the theoretical complexity proof instead uses the squared-coordinate cutoff of the cited algorithm. These are deliberately distinguished.
+
+\subsection{A complete two-dimensional packed-field transform}\label{supp:sec:2dengine}
+The second implementation follows the two-dimensional layout in Chen's Section 3, with classical field polynomial multiplication in place of its sharp circuits. It is an independently executable arithmetic backend, not a diagram or a call to a prime enumeration library.
+
+Choose $W=BJ$ and a vertical packing width $b$; in the finite program $b=8$ and $K=\mathbb F_{2^{16}}$. After translating each input by a multiple of $W$, write an exponent as
+\[
+ x=(pb+d)W+v,\qquad 0\le d<b,\quad 0\le v<W.
+\]
+At column $v$, insert $Y^d$ into coefficient $p$ of its polynomial in $Z$. Work in $K=\F[Y]/(g(Y))$ with $\deg g=16$; since $2b-2=14<16$, no vertical package product wraps modulo $g$. Field polynomials of coefficient width $k$ are multiplied by packing their coefficients into a carryless polynomial with stride $2k-1$, multiplying, extracting disjoint stride windows and reducing each window modulo $g$. Each un-reduced coefficient has degree at most $2k-2$, proving this packing identity. The field modulus is verified irreducible by trial polynomial division in the finite setup, and the primitive element is found by testing each prime divisor of $2^{16}-1$; the program also checks that its powers traverse every nonzero element.
+
+Let $L$ be a power of two large enough for the product of the vertical package polynomials. Choose distinct points $q^0,\ldots,q^{L-1}$ in $K^\times$. For a polynomial $F(Z)=\sum_j a_jZ^j$, set $\chi_j=q^{j(j-1)/2}$. The geometric evaluations are
+\[
+ F(q^i)=\chi_i^{-1}\sum_j(a_j\chi_j^{-1})\chi_{i+j}.
+\]
+The sum on the right is a reversed ordinary polynomial product; thus one packed field convolution implements the geometric evaluation. This follows by expanding the exponent identity $\binom{i+j}{2}-\binom i2-\binom j2=ij$. The implementation verifies the identity against direct field evaluation, not against another invocation of the same transform.
+
+For interpolation, put $H(t)=\prod_{i<L}(1-q^it)$ and $G(Z)=Z^LH(1/Z)$. With samples $y_i$, let $d_i=y_i/G'(q^i)$; denominators are nonzero since the points are distinct. The partial-fraction identity $F(Z)/G(Z)=\sum_i d_i/(Z-q^i)$ gives
+\[
+ t^{L-1}F(1/t)\equiv H(t)\sum_{j=0}^{L-1}\Big(\sum_i d_iq^{ij}\Big)t^j\pmod {t^L}.
+\]
+The inner vector is again a geometric evaluation, and the outer multiplication is one field polynomial product. The common $H$ is computed by a balanced product tree, and the denominators are obtained by evaluating $G'$. These steps are all implemented in \texttt{crt2d.py}.
+
+At each vertical evaluation point, express two column offsets as $v=Bj+r$ and $v'=Bj'+s$. For each left residue $r$, carry $c=\lfloor(r+s)/B\rfloor$, and bit channel $\nu$, XOR the right columns into their $j'$ locations with binary weight bit $\omega_{(r+s)\bmod B,\nu}$. Convolve this horizontal array with the left array indexed by $j$ and add it to unfolded index $j+j'+c$. A second implementation uses the equivalent schoolbook horizontal products, with vectorized field multiplication over evaluation points. Both versions perform compression before interpolation. If weights alternate by packet parity, two planes are evaluated and the appropriate plane is selected during reconstruction. There is no assumption of independence between adjacent packets.
+
+After interpolation, a monomial $Y^dZ^p$ at unfolded horizontal index $h$ contributes to global small-block index $q_0+(pb+d)J+h$. This formula handles both vertical package overlap and horizontal overflow: all coincident indices are XORed, not overwritten. The endpoint is padded to a complete $B$-block before the arithmetic is run, so no partly out-of-range syndrome has been compressed together with valid positions. After decoding, discard primes above the requested endpoint.
+\begin{theorem}[Finite two-dimensional correctness]\label{supp:thm:2dengine}
+With distinct evaluation points and $2b-2<\deg g$, the two-dimensional implementation gives exactly the weighted syndromes of Proposition~\ref{supp:prop:bulk-exact}. The grouped and schoolbook horizontal variants produce the same result.
+\end{theorem}
+\begin{proof}
+The vertical encoding maps each input exponent to a unique package and column. The degree bound makes field multiplication of the packages agree with their ordinary binary polynomial multiplication. Evaluation and interpolation are inverse linear maps on degree less than $L$. Grouping horizontal terms by residue, carry and bit channel is just distributivity of multiplication over addition, using the index identity $v+v'=B(j+j'+c)+t$. The final index formula recombines every term into the correct integer block. The schoolbook version expands the same horizontal sum term by term. Thus both evaluate the identical bilinear map, and Proposition~\ref{supp:prop:bulk-exact} completes the proof.
+\end{proof}
+
+\subsection{An independent simultaneous logarithmic count oracle}\label{supp:sec:bucketexact}
+We implement the count architecture of Chen's Section 5 with an exact finite bucket map and an explicit shared correction-window refinement. Put $w=\lfloor\log_2 N\rfloor+1$ and choose an integer precision $T\ge w+1$. For any positive integer $u$ define
+\[
+ f(u)=\lfloor T\log_2u\rfloor=\operatorname{bitlength}(u^T)-1.
+\]
+The last equality supplies an exact implementation without floating-point assumptions. A bounded-mantissa interval exponentiation accelerates this calculation: store lower and upper integer mantissas and a common power of two, multiply bounds, and normalize by rounding the lower endpoint downward and the upper endpoint upward. The invariant is that the true positive integer power remains between the endpoints. If the endpoint bit lengths coincide, that bit length is exact; otherwise compute the integer power itself. The finite implementation is therefore exact even at a logarithmic bucket boundary. This fallback is not used as a claim of polynomial-in-$w$ asymptotic bucket evaluation; the theoretical proof uses the bounded-error rational map and its corrections from Chen's counting estimate.
+
+Let $\mathcal Q$ be all primes at most $\sqrt N$, obtained from the initial seed, and let $\mathcal D$ be their squarefree products. For a pair $(k,d)$ with $k\ge1$, $d\in\mathcal D$, write
+\[
+ E(k,d)=f(k)+\sum_{p\mid d}f(p),\qquad \mu(d)=(-1)^{\omega(d)}.
+\]
+For all queried boundaries $x\le N$, we calculate the coefficient prefix sum of the truncated polynomial product
+\[
+ A(z)D(z)=\left(\sum_{1\le k\le2N}z^{f(k)}\right)
+ \prod_{p\in\mathcal Q}(1-z^{f(p)})\pmod {z^M},
+ \qquad M=1+\max_x f(x).
+\]
+The prefix through $f(x)$ is the signed count of pairs with $E(k,d)\le f(x)$. The coefficient of $z^j$ in $A$ is obtained from the difference of two monotone transition locations. Let $t_j$ be the smallest integer $u\in[1,2N]$ with $f(u)>j$ (or $2N+1$ if none). Store transitions through $j=f(2N)$, even though the polynomial retains only $j<M$. Use the sentinel $2N+1$ for larger $j$. For $0\le j<M$, $A_j=t_j-t_{j-1}$, with $t_{-1}=1$. A floating estimate may propose $t_j$, but exact comparisons certify the two neighboring inequalities; failure invokes monotone binary search. Moreover, once this table is built, $f(u)=\#\{j:t_j\le u\}$, so subsequent divisor evaluations are ordinary integer binary searches.
+
+The Euler factor is built by a formal logarithm and exponential rather than multiplying one factor at a time:
+\[
+ \log D(z)=-\sum_{p\in\mathcal Q}\sum_{r\ge1}\frac{z^{rf(p)}}r\pmod {z^M}.
+\]
+The finite program operates modulo the NTT prime $P=998244353$, with $N<P$ and $M<P$. The powers of $z$ are positive. All integration denominators of degree less than $M$ are invertible. Polynomial products use the exact radix-two NTT with primitive root 3, with zero padding to a supported power of two (at most $2^{23}$). For $h=\log D$, start with $g=1$ and repeatedly double the precision by
+\[
+ g_{\rm new}=g(1+h-\log g)\pmod {z^{2m}}.
+\]
+When $g\equiv\exp h\pmod {z^m}$, $h-\log g$ has valuation at least $m$; its square and all higher powers vanish modulo $z^{2m}$, proving the update. The logarithm is the integral of $g'/g$. The reciprocal update $v\gets v(2-gv)$ doubles the precision by squaring the reciprocal error. All coefficient products in the finite code use the same exact modular multiplication interface. With NTT multiplication $O(M\log M)$ field operations, the geometrically increasing Newton steps, including their reciprocal computations, cost $O(M\log M)$ field operations in the supported finite length range. This bound concerns the polynomial stage, not the entire count oracle.
+
+\begin{theorem}[Exact adaptive boundary corrections]\label{supp:thm:bucketcorrection}
+Let $J$ be the largest number of distinct primes from $\mathcal Q$ whose product can be at most $2N$ (compute it by multiplying the smallest primes). If $x\in[\lfloor\sqrt N\rfloor,N]$, the signed bucket prefix at $f(x)$ differs from
+\[
+ \phi(x,\mathcal Q)=\sum_{kd\le x,\ d\in\mathcal D}\mu(d)
+\]
+only by contributions with $x<kd\le t_{f(x)+J}-1$. The upper endpoint is clipped at $2N$. Removing exactly the pairs in that window which satisfy $E(k,d)\le f(x)$ gives $\pi(x)=\phi(x,\mathcal Q)+|\mathcal Q|-1$. Every boundary can be corrected simultaneously using one difference array.
+\end{theorem}
+\begin{proof}
+Write $m=kd$. The floor sum obeys
+\[
+ 0\le f(m)-E(k,d)\le\omega(d)
+\]
+because summing $\omega(d)+1$ real numbers and then taking the floor loses at most $\omega(d)$ relative to the sum of their floors. Every true pair with $m\le x$ has $E\le f(m)\le f(x)$, hence is included. For any included pair, $f(p)\ge T$ implies $\omega(d)\le f(x)/T\le w-1$. Then
+\[
+ T\log_2 m<f(m)+1\le f(x)+\omega(d)+1\le T\log_2x+w,
+\]
+so $m<2x\le2N$ since $T\ge w+1$. Thus $\omega(d)\le J$ and $f(m)\le f(x)+J$. Monotonicity yields the stated upper endpoint. No true pair is removed; every spurious included pair lies in the correction window. Inclusion--exclusion leaves precisely 1 and the primes greater than $\sqrt N$ below $x$, since a composite at most $N$ has a prime factor at most $\sqrt N$. Adding the seed count and subtracting one yields $\pi(x)$.
+
+For simultaneous corrections, merge all windows into disjoint intervals and sieve only these intervals for distinct prime factors from $\mathcal Q$. For each visited integer $m$, enumerate its eligible squarefree divisors $d$. In the sorted list of queried boundaries $x_i$, the conditions for subtracting $\mu(d)$ are $x_i<m$ and $f(x_i)\ge E(m/d,d)$. These specify an interval of boundary indices. Use two signed difference-array updates for that interval. Taking its prefix sum gives the required correction at every boundary. Each $m$ is visited once, even when windows overlap. Finally, the residue modulo $P$ of the corrected signed sum uniquely gives the exact integer $\phi(x,\mathcal Q)\in[0,x]$, since $P>N$.
+\end{proof}
+This refinement uses exact transition locations and the largest possible number of distinct factors, rather than a single loose additive window bound. The cost of the finite correction algorithm includes factoring the union of windows, enumerating the relevant squarefree divisors and the boundary searches. The polynomial stage is fast, but the union can still be large for finite parameters; it must not be omitted from performance comparisons. For asymptotic complexity, the main theorem invokes the original sufficiently-large-$W$ simultaneous bound, with its bounded-error rational bucket map and progression-based factor records. The finite code's power calculation, fixed NTT field and explicit window storage have different resource limits. This distinction makes the implementation complete for its stated domain without asserting that its measured runtime realizes the sharp theorem.
+
+\subsection{End-to-end algorithm and verification contract}
+The complete generator \texttt{bulk\_newton.py} starts with an ordinary sieve only through the initial certification block containing $\sqrt N$. It computes the raw quadratic syndromes using either the residue-sliced bulk kernel or the two-dimensional field kernel. It then applies all small-prime power and square corrections. Independently of these syndromes it computes the batch of exact counts by Theorem~\ref{supp:thm:bucketcorrection}; a Meissel--Lehmer oracle is also provided as a control. Each later large block is decoded and accepted only if its tentative count matches. Otherwise, all odd positions in that block are tested by trial division with the complete seed primes. This is an exact finite fallback; the theoretical proof uses polynomial-word-time primality testing. Every accepted prime schedules its future square corrections. The large-block width is at most $8(\lfloor\sqrt N\rfloor+1)$, so a forward correction from a prime above the seed root cannot change a currently accepted block. The parity identity and the one-sided certificate prove correctness by induction, including partial final blocks. A separate reference sieve is invoked only by the explicit validation switch or by tests after enumeration.
+
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.94\linewidth]{standalone_pipeline.pdf}
+ \caption{The executable arithmetic contract: all paths to the output pass an exact count or exact fallback. The two-dimensional grouped engine computes channels before inverse interpolation, while the simpler carryless/GMP engine accumulates residue-product coefficients directly. The count oracle is independent of the target syndromes.}\label{supp:fig:standalonepipe}
+\end{figure}
+
+\subsection{Results of the standalone implementation}
+Table~\ref{supp:tab:standalone-runs} gives completed runs with the logarithmic-bucket oracle, followed by full comparison of each output list against an independent reference. The residue engine uses a known modulo-105 context, with 24 selected Newton bits on each packet when $R=4$ and the lane-restricted transform is full rank. This is lossless without a sparsity assumption on those lanes. The smaller two-dimensional test deliberately uses the sparse individual-row code with $B=15,R=3$; heavy blocks exercise the fallback rather than hiding it. Its padded endpoint is $65549$, and the displayed prime count is for the original requested limit.
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lrrrr}\toprule
+Requested inclusive limit & $2^{16}-1$ & $2^{20}-1$ & $2^{22}-1$\\\midrule
+Prime count & 6542 & 82025 & 295947\\
+Arithmetic engine & 2D grouped & Carryless & Carryless\\
+Independent count boundaries & 31 & 128 & 256\\
+Accepted by count & 10 & 128 & 256\\
+Fallback blocks & 21 & 0 & 0\\
+Bucket precision $T$ & 512 & 2048 & 4096\\
+Bulk arithmetic (ms) & 1837 & 264 & 1004\\
+Count oracle (ms) & 143 & 1995 & 7832\\
+Total time (ms) & 2007 & 2326 & 9060\\\bottomrule
+\end{tabular}
+\caption{Single completed end-to-end runs on the Xeon Platinum 8573C. Rounded timings are not medians. Validation is performed outside these timed stages. All lists match in full.}\label{supp:tab:standalone-runs}
+\end{table}
+
+The test suite checks 1000 certified bucket evaluations against exact integer powers, 120 GMP and 120 carryless products against direct convolution, three modular products against exact ordinary products, 262 independently counted boundaries, 42 small complete generator configurations and eight end-to-end two-dimensional configurations. The field-specific suite tests 40 field products, 80 geometric evaluation/interpolation round trips and 36 signed rectangular cases for each horizontal backend, including both fixed and alternating weights. The grouped two-dimensional run at $2^{16}-1$ executed 68255 horizontal field products and 1065 vertical inverse transforms. These counts establish that the transform path was actually exercised; they do not imply that it is faster than a sieve.
+
+To compare arithmetic kernels without mixing oracle differences, we ran the older direct pair prototype, the carryless backend and the GMP-packed backend with the same $B=105,R=4$, same certification block size, same Meissel--Lehmer control, same upper bound $2^{20}-1$, and identical explicit prime-list output. We also ran the new standalone batch count path. Three interleaved repetitions were completed per method. The median wall times were respectively 417.4, 496.9, 1204.1 and 2746.2 ms. The raw timing ranges are broad; the new carryless engine is substantially faster than the GMP-packed alternative on this test but does not demonstrate a repeatable advantage over the original direct loop at the tested size. The count polynomial and boundary corrections dominate the full batch path. This is an arithmetic and correctness milestone, not a new speed record.
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.94\linewidth]{standalone_bench.pdf}
+ \caption{Matched finite enumeration experiment at $2^{20}-1$. Bars denote medians of three complete runs; whiskers show the observed minimum and maximum. The first three methods share the same count oracle. The last bar includes independent logarithmic-bucket batch counting. All outputs were checked in full.}\label{supp:fig:standalonebench}
+\end{figure}
+
+\subsection{Exactly what is and is not implemented}
+The two-dimensional evaluation, horizontal weighted multiplication, interpolation, overlap folding, restricted-form products, modular series logarithm and exponential, exact boundary correction, sparse decoder, forward correction and certified fallback all have executable implementations in the archive. There are no missing functions in the finite generator. The fixed-degree field and NTT prime deliberately define a finite supported domain (64-bit syndrome words, $K=\mathbb F_{2^{16}}$, NTT length at most $2^{23}$, $N<P$ for the log-count path). The program checks its limits. The output-optimal theorem is a separate asymptotic statement with the cited uniform-circuit and count complexity results as explicit dependencies. The supplied native multiplication is carryless Karatsuba or GMP packing, not the specialized uniform circuit of size $O(L(\log L)^{5/8})$; the finite program also uses ordinary array layouts and trial division in fallback. Neither the finite benchmark nor its correct output establishes the optimal worst-case time. This is the precise scope of the standalone implementation.
+\FloatBarrier
+
+\section{Earlier finite implementation and reproducibility}\label{supp:sec:finite}
+The executable experiment in \texttt{optimal\_newton.py} uses simple exact primitives rather than the specialized uniform fast circuit. It directly accumulates the Newton singleton weights for the three quadratic forms, applies the seed and forward-square corrections, uses an independent exact count at large-block boundaries, and falls back on trial division only if necessary. Its initial seed is a conventional small sieve. The target bitmap is used only afterwards, for list verification. The quadratic representation loops alone take $\Theta(N)$ operations in this prototype, so its timings cannot establish the main transfer theorem.
+
+A practical issue is that unrestricted small-block sparse decoding at realistic $N$ can fall back on almost every large block: the asymptotic parameter choices are not yet economical. We can instead exploit the CRT context before forming any syndrome. For odd squarefree $B$, the eligible offsets of a block $qB+[0,B)$ above the small-prime seed are
+\[
+ J_q=\{j<B:\gcd(j,B)=1,\quad j+q\equiv1\pmod2\}.
+\]
+Restrict the Newton measurement matrix to these columns. Retain any basis of its row space; the omitted measurements are linear combinations on the known context. This preserves sparse injectivity and gives lossless decoding of all vectors when the restricted rank is $|J_q|$. There are only two contexts, so the weights can be tabulated once. In the direct parity generator we simply discard representation contributions at positions outside $J_q$. The small primes dividing $2B$ are already in the initial seed. The two-context construction is consistent with the earlier adaptive-state theorem, but here the encoded data are produced from quadratic representations rather than from bit clearing.
+
+For $B=105=3\cdot5\cdot7$, both contexts have 24 lanes. With radius $R=3$ the 29 raw rows have restricted ranks 22 and 20, and the odd-power code has rank 20 in both contexts. With $R=4$, the 64 raw rows have restricted rank exactly 24 in both contexts. This admits an unconditional inverse, computed by elimination on the restricted columns and evaluated by three small byte tables per context. The generator needs only 24 syndrome bits per 105 integer positions, with no sparsity assumption and no full target indicator. This payload bound, approximately 22.86 percent of the dense indicator, is also the ordinary modulo-210 wheel capacity; it is not a unique information-theoretic advantage of Newton encoding. The difference is that the quadratic arithmetic generates the Newton state directly. The verification checks all light supports on the tested small codes, and checks the one-sided certificate on arbitrary dense masks as well.
+
+We replaced the repeated full Legendre prefix count in the finite prototype by a Meissel--Lehmer count from the same $\sqrt N$ seed~\cite{lehmer}. For completeness, with $a=\pi(\lfloor x^{1/4}\rfloor)$, the partial sieve count $\phi(x,a)$ consists of 1, primes above the cutoff, products of two such primes, and products of three; four factors exceed $x$. Subtract the last two counts by enumerating the smallest one or two prime factors respectively and recursively counting the final factor. This is the exact count formula used by the prototype. Its recursion, wheel base cases and memoization are separate from the decoded target primes. This early prototype does not implement the batch method; Section~\ref{supp:sec:bucketexact} gives the later finite simultaneous-counting implementation.
+
+\begin{figure}[htbp]
+ \centering\includegraphics[width=.94\linewidth]{optimal_prototype_bench.pdf}
+ \caption{Direct quadratic-syndrome prototype at $2^{20}-1$, three interleaved runs per configuration. Bars give medians, whiskers the observed range. All outputs were checked independently. The major finite benefit is avoiding heavy-block fallback by using a full-rank known wheel context; the faster exact count further reduces cost. These Python timings are not comparable with the compiled reference wheel or the unimplemented fast arithmetic theorem.}\label{supp:fig:opt-bench}
+\end{figure}
+\begin{table}[htbp]
+ \centering\small
+ \begin{tabular}{rrrrr}
+ \toprule
+ Inclusive limit & Primes & Certified blocks & Fallback blocks & Nominal bits\\
+ \midrule
+ $2^{20}-1$ & 82,025 & 128 & 0 & 239,688\\
+ $2^{22}-1$ & 295,947 & 256 & 0 & 958,704\\
+ $2^{24}-1$ & 1,077,871 & 512 & 0 & 3,834,816\\
+ \bottomrule
+ \end{tabular}
+ \caption{Full-rank $B=105$ Newton prototype, independent Meissel--Lehmer certificates. Nominal bits count the complete packed syndrome array, including the initial prefix, but not the Python object overhead, count workspace, inverse tables or prime list.}\label{supp:tab:opt-finite}
+\end{table}
+At $2^{20}-1$, the unrestricted raw 29-bit sparse code and the 20-bit wheel-restricted sparse moment code fell back on all 128 post-seed large blocks in the matched benchmark. The full-rank wheel code instead certifies them all without fallback. Its median runtime with the Legendre control was 755.1 ms, and with the Meissel--Lehmer count was 398.5 ms, versus 2287.8 ms for the unrestricted raw-row Legendre prototype (three interleaved repetitions each). The $2^{22}-1$ full-rank median was 1380.8 ms over three repetitions; the $2^{24}-1$ single run took 6031.4 ms. These timings are reported with the completed raw logs; no asymptotic or industrial speed inference is made. The practical C++ wheel in Sections~\ref{supp:sec:fastref} and~\ref{supp:sec:prefixfast} is much faster.
+
+The recorded v1.8 finite verification includes 521,812 light-support codebook entries across the tested block sizes and radii, 622,128 one-sided certificate tests, 2700 direct Newton-to-odd-moment factorization tests, 1104 initial prime-limit configurations (including small seed-only cases), 60,320 wheel-context state tests, 1360 additional wheel-context configurations, and 11,002 independent count checks. The exact wheel-sizing certificate was checked on 102,501 integer targets, including randomly selected targets with hundreds of bits. The maximum finite direct experiment verifies every prime through $2^{24}-1$, with zero fallback after the initial seed in the full-rank context. None of these checks is a substitute for the arithmetic complexity arguments.
+
+
+\paragraph{Final-edition checks.} In addition to the preserved historical logs, \texttt{verify\_final.py} verifies the carry-aware channel identity against direct pair aggregation in 1,500 deterministic random configurations (ten block sizes, three sparse radii, both codes), and reproduces the worked example in Section 4 of the main article. It independently reruns the full-rank quadratic prototype through $2^{20}-1$, checking all 82,025 primes, with 128 exact large-block certificates and no fallback. These tests are separate from the asymptotic argument. The finite Python code uses integer arithmetic and the Meissel--Lehmer count, not the uniform circuit or batch count of the main theorem.
+
+\FloatBarrier
+
+\FloatBarrier
+\part{Practical enumeration, discussion and conclusion}
+\section{Accelerating the reference sieve: factored contexts and carried phases}\label{supp:sec:fastref}
+The preceding direct-measurement approach pays repeatedly for weighted inclusion--exclusion, even when only a few Newton coordinates are requested. An alternative is to retain the efficient arithmetic kernel of a segmented sieve and use the support algebra where it has a low marginal cost: factorization of the periodic context, transport of modular phases, and delayed evaluation of selected coordinates. This section develops that hybrid. Its objective is practical enumeration and simultaneous support output, rather than a new asymptotic complexity bound or an oracle that avoids every candidate bit. The reference sieve is no longer merely a verifier: it becomes an arithmetic front end for the Newton representation.
+
+\subsection{A factored periodic context, without the full period}
+Use the eight residues $R=(1,7,11,13,17,19,23,29)$ modulo 30. A packet at integer position $q$ describes the candidates $30q+R_i$, $0\le i<8$. For a group $G$ of distinct primes greater than 5 define $m_G=\prod_{p\in G}p$ and the byte-valued function
+\begin{equation}
+ H_G(q)_i=\prod_{p\in G}\ind_{p\nmid 30q+R_i}.
+ \label{supp:eq:fastmask}
+\end{equation}
+Each factor is periodic in $q$ modulo $p$; the group is therefore periodic modulo $m_G$. If $G_1,\ldots,G_k$ are disjoint groups, their joint mask is $H(q)=\bigwedge_{a=1}^k H_{G_a}(q)$, where the AND is lane-wise. This is the ordinary-coordinate version of the partial support product. In particular it is unnecessary to materialize the full CRT wheel with period $\prod_a m_{G_a}$. The factor tables occupy $\sum_a m_{G_a}$ bytes instead of a table indexed by the product period. The gain is a factorization gain, not a claim that the full prime indicator is periodic.
+
+A segment of $B$ consecutive packets beginning at $b$ requires phases $b\bmod m_{G_a}$. Extend each factor table by $B$ repeated periodic entries. Then the required mask from each group is a contiguous slice, irrespective of phase wrap. The initial candidate segment is obtained by loading all the factor slices, combining them by bitwise AND in vector registers and storing the result once. This is the exact CRT context of Section~\ref{supp:sec:adaptive} implemented as a cache-sized array rather than as an expanded symbolic wheel. It is also compatible with the support-projection multiplication law proved below.
+
+For the implementation we use $B=32768$ bytes and seven groups:
+\[
+ \begin{gathered}
+ (7,11,13,17),\quad(19,23,29),\quad(31,37,41),\\
+ (43,47),\quad(53,59),\quad(61,67),\quad(71,73).
+ \end{gathered}
+\]
+The unpadded periods are $17017,12673,47027,2021,3127,4087,5183$. The seven padded factor tables occupy 320511 bytes, whereas the joint product period is approximately $1.36\times10^{27}$ packets. The actual candidate segment occupies 32 KiB. These are individual buffer sizes, not a bound on total process memory: cursors, tables, output vectors and verification arrays require additional storage. As with other wheels, presieving removes the small primes themselves, so the finitely many small prime entries must be restored; the entry 1 and any padding beyond the requested bound must be cleared.
+
+\subsection{Transporting marking phases through successive segments}
+A second opportunity is to avoid recomputing the first multiple of every sieving prime at every segment boundary. Write a sieving prime $p=30a+s$, with $s\in R$, and its multiplier $q=30k+R_t$. The packet index of their product is
+\begin{equation}
+ J_p(k,t)=\left\lfloor\frac{pq}{30}\right\rfloor
+ =pk+aR_t+\left\lfloor\frac{sR_t}{30}\right\rfloor.
+\end{equation}
+Define $f_t=a(R_t-1)+\lfloor sR_t/30\rfloor$ (so $f_0=0$), and let $\ell_t$ be the lane whose residue is $sR_t\bmod30$. The cursor $(j,t)$ records the next packet index and multiplier phase. After clearing lane $\ell_t$ at packet $j$, the exact recurrence is
+\begin{equation}
+ (j,t)\longmapsto
+ \begin{cases}(j+f_{t+1}-f_t,t+1),&0\le t<7,\\
+ (j+p-f_7,0),&t=7.
+ \end{cases}\label{supp:eq:fastcursor}
+\end{equation}
+It starts at $q=p$, hence $j=\lfloor p^2/30\rfloor$ and $t$ equal to the residue index of $p$. A complete eight-phase cycle advances the packet index by $p$. This allows eight lane erasures to be unrolled, with the offsets and masks constant for the given prime. At a segment boundary the first unprocessed cursor is carried forward; no modular division is needed to recover its phase.
+
+\begin{proposition}[Correctness of the carried-phase hybrid]\label{supp:prop:fasthybrid}
+For an inclusive bound $N\ge2$, initialize the packets by \eqref{supp:eq:fastmask} for the fixed presieving primes, and clear the remaining multiples using \eqref{supp:eq:fastcursor} for primes $p\le\sqrt N$ not already presieved. Restore the presieving primes, clear 1, remove out-of-range entries, and emit the seeds $2,3,5$ when in range. The resulting ordered prime list is exact.
+\end{proposition}
+\begin{proof}
+The mask factors clear precisely those candidate lanes divisible by the corresponding small primes. For a remaining prime $p$, its products with multipliers coprime to 30 and at least $p$ are exactly the multiples visited by \eqref{supp:eq:fastcursor}; products with other multipliers cannot be wheel candidates. The recurrence follows from the difference of consecutive $J_p(k,t)$ and preserves the invariant that the stored cursor is the first unprocessed product. Carrying it across adjacent segments therefore neither loses nor repeats a required step. Every composite candidate has a least prime divisor at most $\sqrt N$, and its cofactor is at least that divisor. Thus it is removed by a mask or by a cursor; no prime other than the restored presieving primes is removed. Repeated clearing is idempotent. Boundary corrections complete the argument.
+\end{proof}
+
+The same context permits a larger multiplier wheel: if a factor prime $h$ has already been presieved and $p\ne h$, products with $h\mid q$ are known to be absent. For example, using a multiplier wheel of modulus 210 avoids one seventh of visits over a complete cycle relative to modulus 30, since $\varphi(210)=48$ rather than $7\varphi(30)=56$. This is an exact reduction in visits, not necessarily in runtime. The 210-wheel prototype was slower, because of its longer phase table and less efficient inner loop. The experiment is retained as a useful negative control. Production implementations already exploit wheel factorization, SIMD presieving and carried marking states; in particular the algorithms documentation of \texttt{primesieve} describes SIMD presieving through 163 and cache-aware segmentation~\cite{primesieve}. We do not present these techniques as new sieve theory.
+
+\subsection{Delayed Newton evaluation and exact-size output}
+Let $A$ be the invertible local Newton packet matrix of Section~\ref{supp:sec:packet}. For a lane mask $m$, the corresponding encoded operation is $L_m=A\operatorname{diag}(m)A^{-1}$. The projection identity extends from individual erasures to arbitrary products of masks:
+\begin{equation}
+ L_{m_k}\cdots L_{m_1}(Av)
+ =A\bigl(v\land m_1\land\cdots\land m_k\bigr).
+ \label{supp:eq:fastdefer}
+\end{equation}
+Indeed $A^{-1}A$ cancels between factors and the product of diagonal matrices has the AND of their diagonals. In U1 language this is the associative, commutative support product evaluated in the inexpensive indicator coordinates. It provides an exact implementation rule: when only the final support is required, accumulate the masks in ordinary packed coordinates and evaluate $A$ once at the output boundary. No intermediate encode--decode pair is necessary. A requested local Newton row $k$ can also be evaluated directly as $\operatorname{popcount}(v\land h_k)\bmod2$, where $(h_k)_i=\binom{k}{(R_i-1)/2}\bmod2$; the exact candidate count is $\operatorname{popcount}(v)$. This is a cheap local measurement oracle when the arithmetic front end has finished a packet. It differs from the direct arithmetic oracle of Section~\ref{supp:sec:certified}, since it does construct the compact wheel indicator.
+
+The implementation supports three distinct output contracts: an integer prime count, an ordered vector of all prime values, and the same vector together with every local Newton packet. SIMD popcount implements the first. For the second, each pair of 30-packets selects from sixteen known offsets, and AVX-512 compress-store writes exactly the selected integers to an output buffer. The third applies the byte-linear Newton map by GFNI to a copy of the finished candidate segment, leaving the ordinary indicator available for enumeration. The output packet bytes can subsequently be decoded and stitched into the absolute-index Newton support by Section~\ref{supp:sec:globalpack}; concatenation alone is not the global transform. An additional exact-size output variant first counts a finished segment and resizes its output vector to precisely that many entries, writing directly into the allocated slots. This applies the certified-count idea of Section~\ref{supp:sec:certified} to a practical output problem. It avoids a temporary enumeration buffer but introduces an extra population count and vector initialization. Its observed performance is competitive, not uniformly superior.
+
+\subsection{Controlled numerical comparison}
+The new implementation was compiled with GCC 14.2.0, \texttt{-O3 -march=native -std=c++20}, on an Intel Xeon Platinum 8573C supporting AVX-512, GFNI and BMI2. Measurements use a single thread pinned to CPU 0, rotated method order, in-memory outputs and the same inclusive limits. Timing excludes independent output verification and fixed table construction; the padded context tables are reused within each series. The tests compare the \emph{entire ordered prime vector}, not merely the count, with an independent byte sieve. For both-output variants the full packet array is additionally compared with the earlier correct Newton implementation. All 22470 combinations of small limits 2--1499 and 15 segment/presieve configurations pass, including the new copy-encoding and exact-size output variants; the test also verifies every packet against directly encoded reference lanes. Large-list runs verify 295947, 5761455 and 50847534 primes at the three bounds below. The earlier reference used in the direct-moment tests has been reimplemented with the same full bitset sieve semantics and inclusive bound.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Enumeration medians in milliseconds. Each method emits the complete ordered vector of primes; the Newton rows additionally emit the complete local packet array. The reference at the billion bound was not timed in these focused runs. The rows use seven repeats at $2^{22}-1$ and $10^8$, and five at $10^9$.}
+\label{supp:tab:fasttimings}
+\begin{tabular}{lrrr}
+\toprule
+Method & $2^{22}-1$ & $10^8$ & $10^9$\\
+\midrule
+Original simple reference & 27.521 & -- & --\\
+Previous wheel-only control & 1.102 & 27.504 & 430.250\\
+Tuned previous wheel / SIMD & 1.030 & 28.480 & 419.079\\
+Carried-phase / SIMD & 0.451 & 14.552 & 277.668\\
+Exact-size output variant & 0.383 & 13.595 & 278.541\\
+\midrule
+Tuned previous wheel + Newton & 1.074 & 27.286 & 553.366\\
+Carried-phase + Newton & 0.507 & 16.170 & 288.656\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]
+\centering\includegraphics[width=.94\linewidth]{fast_enumeration.pdf}
+\caption{Complete prime enumeration in identical output coordinates. The fast kernel improves on the prior wheel and the tuned SIMD version; the logarithmic axis shows the three distinct scales. The full raw distributions are supplied in the source package.}
+\label{supp:fig:fastenum}
+\end{figure}
+
+At $10^9$, the carried-phase method is $1.55$ times as fast as the previous wheel-only control, and $1.51$ times as fast as the tuned control using the same presieve cutoff, segment size and SIMD output method. The paired Newton-output comparison gives a factor $1.92$ in favor of the new method. The new ordinary-coordinate kernel and the new Newton-output kernel perform different amounts of work: their timings cannot demonstrate an intrinsic speedup from the coordinate change. At the smallest limit, the $61$-fold ratio to the simple reference mostly reflects the known advantage of a well-engineered packed wheel over a full bitset sieve; the tuned packed-wheel comparisons are more informative. An earlier separate five-round run measured 276.069 ms for the full list and 418.326 ms for the previous wheel. Those pilot results are preserved separately; Table~\ref{supp:tab:fasttimings} uses the final focused series.
+
+To isolate phase transport and mask fusion from allocation and list emission, we additionally timed \emph{count-only} variants of the same kernel at $10^9$. Every variant returns 50847534. Five interleaved repetitions yield the medians in Figure~\ref{supp:fig:fastablation}. The full new count kernel takes 145.856 ms versus 279.857 ms for recomputation plus sequential mask initialization, a factor of $1.92$ for the same output contract. Fusing the group masks is particularly valuable; carrying cursor states adds a smaller gain. The corresponding list-output ablation is more variable, so no additive decomposition of total list speedup is inferred. The count-only result must not be directly compared with a prime-list generation time.
+\begin{figure}[htbp]
+\centering\includegraphics[width=.95\linewidth]{fast_ablation.pdf}
+\caption{Matched count-only ablation at $10^9$. Bars show medians, whiskers the observed minimum and maximum. The same presieve groups, segment size, marking rules and output contract are used; only phase recomputation/transport and sequential/fused factor initialization change.}
+\label{supp:fig:fastablation}
+\end{figure}
+
+\paragraph{Interpretation.} This hybrid improves the actual local reference sieve without requiring the general signed-progression oracle in the inner loop. It is a useful engineering consequence of separating arithmetic context, sparse representation and evaluation in the support calculus. The measured improvement is real on the reported host, but derives from familiar implementation techniques organized through the factored representation and the deferred evaluation identity, not from an unproved assertion that binomial coordinates make marking intrinsically faster. Official \texttt{primesieve} was not available as an executable or linked library, and no comparison against it is claimed. The exact adaptive recovery theorems remain of independent mathematical interest; the hybrid provides a much less expensive measurement front end when a compact wheel indicator is acceptable. Further work should compare against the official optimized library with matched setup, output and thread counts, and test whether a still smaller arithmetic context or a genuinely direct sparse measurement oracle improves this new baseline.
+\FloatBarrier
+
+
+\section{Certified-prefix parallel enumeration and a state-of-the-art control}\label{supp:sec:prefixfast}
+
+The preceding implementation kept the arithmetic marking kernel separate from the final Newton transform. This revision asks a narrower engineering question: can the same exact support algebra improve the construction and output of a conventional segmented sieve, without charging the prime-list benchmark for an unrequested transform? The new kernel extends the CRT factor tables, uses a direct SIMD compactor, and permits each independent interval to reserve its exact output addresses. It also implements an optional overflow-turn marking kernel motivated by the current public primesieve release. These are improvements to the practical baseline, not a claim that the Newton change of basis changes the asymptotic complexity of Eratosthenes.
+
+\subsection{Extending the factored presieve}
+The seven factors through 73 in the previous kernel cover 18 odd sieving primes above 5. We extend this set through 199 (43 primes above 5), adjoining consecutive pairs while their product is below 50,000, and a final singleton. The exact mean number of admissible lanes per packet, from the CRT context law, falls from
+\[
+8\prod_{7\le p\le73}(1-p^{-1})=3.7814108\ldots
+\quad\hbox{to}\quad
+8\prod_{7\le p\le199}(1-p^{-1})=3.1168392\ldots,
+\]
+where both products are over primes. This is a 17.6 percent reduction in the mean surviving context, not a corresponding guarantee about runtime. No joint table is expanded: the 20 factor periods sum to 336,086 bytes before padding. At a 44 KiB marking segment, their actual padded payload is 1,238,038 bytes. The earlier 32 KiB context tables occupied 320,511 bytes. Nine measured constructions gave median setup costs of 2.558 ms and 1.337 ms, respectively, excluding the common static tables; both are excluded from the warm-table timing comparisons below. The memory trade-off matters for small bounds and for other cache hierarchies. Figure~\ref{supp:fig:v17tune} reports the complete selected overflow tuning sweep.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=.72\linewidth]{v17_tuning.pdf}
+\caption{Median of two count-only measurements per configuration at $10^9$. The sweep selects a 40 KiB segment and cutoff 199 for the overflow count path. This is a tuning experiment rather than a held-out speed comparison. The bounded direct-output path uses 44 KiB.}\label{supp:fig:v17tune}
+\end{figure}
+
+\subsection{Complete wheel turns with an overflow region}
+The primesieve 13.0 release (5 December 2026) describes crossing off complete modulo-30 turns, including the last turn whose initial index lies in a segment, and carrying the excess markings into the next segment \cite{primesieve13}. The release credits Tom\'as Oliveira e Silva and Jason Ray for the underlying idea. We implement an independent version of this technique using the existing U7 wheel recurrence and explicitly attribute the optimization; the overflow-turn idea is not a new mathematical priority claim of U7.
+
+\begin{proposition}[Bounded carry for a wheel turn]\label{supp:prop:overflow}
+Let $p=30a+s$ be a sieving prime, and $f_t$ the offsets of the modulo-30 turn as defined above. A full turn starting at packet $j$ marks packets $j+f_t$ for $0\le t<8$ and advances the cursor to $j+p$. If a segment ends at exclusive packet $E$, a turn starting at $j<E$ can mark no packet beyond $E+p-1$. A carry mask of length $\lceil\sqrt N\rceil+1$ therefore suffices for every sieving prime up to $\sqrt N$.
+\end{proposition}
+\begin{proof}
+For each turn, the cofactor changes from $30k+1$ to at most $30k+29$. The packet index is $\lfloor p(30k+R_t)/30\rfloor$, so $0\le f_t<p$. The next turn begins exactly $p$ packets after the current turn. Hence the largest index marked from $j<E$ is strictly less than $E+p$. The carried marks are ordinary Boolean exclusions and are combined by AND with the new CRT mask. No mark is undone. After processing the current segment, shifting its remaining tail down by the consumed length preserves precisely the exclusions for the future packet coordinates, even when the tail spans several short segments. The first turn at $p^2$, or at a shard boundary, is allowed to be partial; the same bound applies to its remaining offsets. This proves correctness by induction on the consumed segments.
+\end{proof}
+
+This path eliminates per-prime tail handling after the first turn and uses a single loop bound for eight marks. In the actual implementation the carry buffer is initialized to ones, ANDed with the factored CRT mask, and transported with an overlapping memory move. That extra memory traffic can offset the reduced branching. In a separate five-round comparison at $10^9$, the bounded and overflow paths took respectively 177.194 and 112.706 ms to count, but 345.823 and 344.534 ms to enumerate; output allocation and scheduling varied. Accordingly overflow is the default for count-only, while bounded marking remains the default for the full-list path. Both are available for experiments.
+
+\subsection{Direct SIMD compaction with a bounded speculative store}
+Let a pair of wheel bytes form a 16-bit mask $b$, and let $x_0,\ldots,x_{15}$ be the corresponding increasing candidate integers. SIMD compression returns the selected values in increasing order. Write $h=\operatorname{popcount}(b)$ and $j$ for the current number of outputs. Instead of storing only $h$ elements through a masked memory instruction, we can store the entire compressed register at $j$ and advance by $h$. The first $h$ elements are the exact survivors; any extra elements belong only to the not-yet-written tail. A later store begins at the new position and overwrites that tail. At every step the already committed prefix is therefore exact and increasing. Reserving $8S+16$ additional elements before processing a segment of $S$ bytes suffices, even when a mask is empty. The logical output length is the final sum of the popcounts. This removes a temporary segment list and avoids initializing unused output elements. The implementation uses standard allocated array storage and never exposes the speculative suffix. In a parallel slice the last vector stores are masked whenever a full store would cross the slice boundary. This condition is necessary to avoid a data race between adjacent workers.
+
+\subsection{Exact-count prefix scheduling}
+Let the final packed indicator be split into disjoint contiguous packet ranges $I_0,\ldots,I_{k-1}$. Each worker independently initializes its first marking cursor using the least admissible cofactor above both $p$ and the shard's lower endpoint, and carries its own state thereafter. Let $v_q$ be the eight-bit survivor vector of packet $q$ and $c_q=Av_q$ its invertible Newton encoding. The exact number of primes in the shard is
+\[
+\kappa_j=\sum_{q\in I_j}\operatorname{popcount}(v_q)+s_j
+=\sum_{q\in I_j}\operatorname{popcount}(A^{-1}c_q)+s_j,
+\]
+where $s_0$ counts the seeds 2, 3 and 5 that are in range and $s_j=0$ otherwise. This also supplies a count functional on Newton states; it is not a linear functional over $\F$. Define the exclusive prefix $o_j=\sum_{i<j}\kappa_i$.
+
+\begin{theorem}[Exact parallel placement]\label{supp:thm:prefix}
+If each shard emits its survivors in increasing order into the positions $[o_j,o_j+\kappa_j)$, the resulting contiguous array is the globally sorted prime list. No locking, inter-shard sorting or subsequent concatenation is required. The same schedule works when the survivor vectors are stored as lossless local Newton packets.
+\end{theorem}
+\begin{proof}
+All packet ranges are ordered and disjoint, and the wheel has distinct ordered residues. Every surviving integer in an earlier range is less than every integer in a later range. The count identity gives the exact output length of each shard. The prefix intervals are disjoint and partition the output array; placing the local ordered lists in them therefore produces the unique global ordered list. Decoding the Newton packet recovers the same $v_q$ by invertibility, so neither the counts nor the placement depend on the chosen representation.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=.94\linewidth]{v17_prefix.pdf}
+\caption{Exact prefix placement illustrated on four shards with counts 3, 5, 2 and 4. Each worker writes only its certified output interval. The actual implementation obtains counts from the completed packed masks, not from externally supplied prime counts.}\label{supp:fig:v17prefix}
+\end{figure}
+
+The implementation first sieves into a shared packed bitmap, with independent workers writing disjoint ranges. Counts are obtained with vector popcount. A short serial prefix sum reserves one contiguous final array, and a second parallel phase compacts each range directly into its assigned slice (Figure~\ref{supp:fig:v17prefix}). It may also output all local Newton packets by applying the fixed byte map independently to each range. This uses a classical prefix-compaction principle \cite{blellochscan}; its role in U7 is to turn the exact support counts and commuting projections into an efficient output schedule. Unlike the failed merge-of-private-lists pilot, the new method does not copy already materialized prime lists. It trades a complete packed bitmap of $\lfloor N/30\rfloor+1$ bytes for direct parallel placement. At $10^9$, that bitmap is about 33.33 MB, the exact 32-bit list is 203.39 MB, and the optional Newton packet archive is another 33.33 MB. Factor tables, per-worker cursors, and transient allocations add to these figures. The count-only mode does not require the global bitmap or output array.
+
+\subsection{Controlled numerical comparison}
+All reported local comparisons use GCC 14.2, \texttt{-O3 -march=native -pthread -std=c++20}, a virtualized Intel Xeon Platinum 8573C, and an original affinity mask containing CPUs 0--3. Single-worker methods are pinned to CPU 0; parallel workers are pinned to distinct allowed CPUs. Timers include generating the full requested result and its allocation, but exclude constructing the common verification list, comparing outputs, deallocation, file I/O, and the precomputed factor tables. Every full list is compared element by element to the independent byte sieve. Count-only tests compare the exact count; packet-producing tests also compare every encoded byte. The primary table reports the final interleaved runs rather than the best timing across tuning trials. On this shared virtualized host, parallel timing and large allocation costs vary substantially.
+
+\begin{table}[htbp]\centering\small
+\caption{Primary matched warm-table benchmarks, milliseconds. Parentheses give the minimum and maximum. Seven repetitions at $10^8$; five at $10^9$. Each method returns either the complete contiguous ordered 32-bit list or the count alone, never a mixture of contracts.}\label{supp:tab:v17primary}
+\begin{tabular}{@{}llrr@{}}\toprule
+Output & Method & $10^8$ & $10^9$\\\midrule
+Count & v1.6, one worker & 11.36 (9.97--22.16) & 178.48 (171.09--233.44)\\
+Count & v1.7, one worker & 8.45 (7.61--9.48) & 119.35 (104.91--205.73)\\
+Count & v1.7, four workers & 19.48 (9.25--29.42) & 159.09 (128.17--240.27)\\\midrule
+List & v1.6, one worker & 15.52 (14.07--25.35) & 368.45 (311.29--756.19)\\
+List & v1.7, one worker & 15.35 (12.60--24.70) & 304.56 (284.06--474.89)\\
+List & v1.7, four workers & 14.06 (9.58--33.45) & 266.31 (140.65--470.67)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{v17_primary_bench.pdf}
+\caption{Primary billion-integer experiments (Table~\ref{supp:tab:v17primary}). Bars are medians, whiskers the complete observed ranges. The single-worker count path improves by 1.50 times; the single-worker full-list path by 1.21 times. Parallel performance has higher variability, and four-worker counting is slower in this final matched experiment.}\label{supp:fig:v17bench}
+\end{figure}
+
+At $10^9$ every full-list result contains 50,847,534 integers. The primary improvement in single-worker count-only time is 33.1 percent; the single-worker full-list reduction is 17.3 percent. The four-worker list achieves a 1.38-fold speedup relative to the old one-worker list in the final series, not a fourfold scaling claim. Earlier three-round prefix experiments gave 275.987, 254.620 and 150.211 ms for one, two and four workers, and 176.521 ms for four workers with the additional Newton packet archive. The single-worker direct list control in that experiment took 271.505 ms. A later combined overflow/prefix series gave 257.783 ms for the four-worker list and 203.373 ms with the packet archive. These pilot measurements are retained in the raw logs; they do not justify selecting 150 ms as a universal performance number. For small inputs, larger factor tables and thread startup can outweigh the arithmetic benefit. A previous 8-method billion-scale sweep timed out after 37 completed measurements and is explicitly labelled partial. No missing repetitions are imputed.
+
+\subsection{State of the art and complexity limits}
+The current official practical reference is primesieve 13.0 \cite{primesieve13}, an optimized segmented Eratosthenes implementation with wheel factorization, SIMD presieving and output extraction, and bucket scheduling for large bounds \cite{primesieve}. Its release reports reduced branching and improved single-thread counting at $10^{11}$; that reported relative gain cannot be compared numerically with our $10^9$ enumeration timing. We attempted to obtain official source and library packages from GitHub and Debian, but the execution environment could not resolve the download hosts and no installed libprimesieve was found. Consequently no same-host official numerical result exists. The supplied optional build links the actual official library, prints its version, and compares one-thread \texttt{generate\_primes} and \texttt{count\_primes} under the same verification and timing contract. It additionally supports a four-thread official count; the official ordered-list API is compared single-threaded. This harness is provided for execution on a host with the dependency, not represented as an already executed benchmark.
+
+The theoretical comparison is different. Classical wheel sieving removes composite candidates using modular arithmetic; the quadratic-form sieve of Atkin and Bernstein \cite{atkin} and Harvey's recent parity and polynomial-arithmetic methods \cite{harvey} investigate improved asymptotic enumeration. Chen's December 2026 preprint \cite{chen2026} reports a deterministic $O(N/\log N)$ word-RAM enumeration algorithm using packed syndromes, certified counts and fast characteristic-two convolution. That is the appropriate theoretical target: the explicit list itself has $\Theta(N/\log N)$ entries. U7's direct sparse-measurement theorem is compatible with such an oracle, but our practical sieve does not implement that algorithm and we claim no improved asymptotic bound over it.
+
+For fixed presieve cutoff, the number of wheel markings is $O(N\log\log N)$. The present cursor scan additionally visits up to $\pi(\sqrt N)$ states per segment, giving overhead $O(\lceil N/(30S)\rceil\pi(\sqrt N))$ for segment length $S$; a fixed-cache-size implementation cannot ignore this overhead in an unbounded asymptotic analysis. A growing segment or a bucket scheduler is needed to control it at much larger limits. The prefix pass costs $O(N/30+\pi(N))$ with fixed hardware word width, and uses the extra packed bitmap described above. The implementation is bounded to $N\le10^9$ and is not a replacement for the general 64-bit industrial library. The main research value is a reproducible bridge between the constructive Newton-support results and a competitive local arithmetic front end, with explicit controls for what the basis change does and does not buy.
+
+\FloatBarrier
+
+\subsection{Comparison of theoretical output bounds}
+The official primesieve library was unavailable, so no industrial timing record is claimed. On the theoretical side, the October 2026 manuscript reported by nor~\cite{nor2026} gives a stronger nearly optimal deterministic bit-time result, $N(\log\log N)^{1+o(1)}$, than the classical alternative refined here. Ye and Ye~\cite{yeye} separately report optimal linear bit time. Neither comparison is a claim of priority for U7 or a measured wall-clock comparison. The official library already employs wheel factorization, SIMD presieving and cache-aware segmentation~\cite{primesieve,primesieve13}. Likewise, the word-RAM theorem is a transfer of an optimal architecture that already exists in the cited preprint, not the first resolution of the complexity question.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{p{.37\linewidth}p{.53\linewidth}}\toprule
+Approach & Output contract and bound\\\midrule
+Conventional Eratosthenes marking & $O(N\log\log N)$ conventional marking operations\\
+Chen (sharp arithmetic) & $O(N/\log N)$ deterministic word-RAM enumeration, reported in preprint\\
+Main theorem (Newton rows or moments) & $\Theta(N/\log N)$, relative to the cited arithmetic bounds\\
+Chen's classical alternative & $O((N/\log N)(\log\log N)^7)$\\
+Near-primorial Newton variant & $O((N/\log N)(\log\log N)^4(\log\log\log N)^2)$, same architecture\\
+Finite quadratic-syndrome prototype & Literal quadratic loops $\Theta(N)$; no output-optimal runtime claim\\\bottomrule
+\end{tabular}\caption{Comparison of precise computational claims, not a ranking of measured wall-clock speed. The refinement concerns only the stated CRT-sliced alternative, not all polynomial-multiplication methods.}\label{supp:tab:sota-final}
+\end{table}
+\FloatBarrier
+
+\section{Verification boundaries}
+The companion Lean project proves the binary transform identities, the affine separation lemma using Mathlib's proof of Dirichlet's theorem, and the rank formulas for the prime indicator, its transform and their odd parts. It also verifies the quantitative high-bit construction, the infinite extension, the erasure obstruction and the encoded marking invariant. The context proofs cover greedy selection from a separating family of linear rows, the optimal bit count for a product of admissible packet spaces and the distribution of context sizes via the Chinese remainder theorem. The odd transformed sequence attains each bit arbitrarily far out by \texttt{Period.oddBoth}. The coverage table lists the precise scope of each check. The prime number theorem estimates, the external convolution and counting bounds, and the complete word-RAM complexity analysis remain outside the formalization. The density assertion remains a conjecture. Historical measurements apply only to the configurations specified in their captions and text.

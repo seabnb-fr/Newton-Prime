@@ -1,0 +1,3 @@
+7 independently constructed shifted cyclotomic polynomials match BM
+126 finite decimation-rank tests match exact wheel formula
+27 block duals and 729 block products checked exhaustively in 3 bits

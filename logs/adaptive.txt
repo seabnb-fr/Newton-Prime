@@ -1,0 +1,10 @@
+width, bound, minimax depth: 1 1 2
+width, bound, minimax depth: 1 2 2
+width, bound, minimax depth: 2 1 3
+width, bound, minimax depth: 2 2 4
+width, bound, minimax depth: 2 3 4
+width, bound, minimax depth: 3 1 4
+width, bound, minimax depth: 3 2 6
+width, bound, minimax depth: 3 3 7
+width, bound, minimax depth: 3 7 8
+510 singleton-path alternatives passed

@@ -1,0 +1,26 @@
+'Newton.cancel' does not depend on any axioms
+'Newton.exchange' does not depend on any axioms
+'Newton.linear' does not depend on any axioms
+'Newton.involution' does not depend on any axioms
+'Newton.adaptive' does not depend on any axioms
+'Newton.recover' does not depend on any axioms
+'Newton.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Newton.carry' depends on axioms: [propext, Quot.sound]
+'Newton.noFeedback' depends on axioms: [propext, Quot.sound]
+'Newton.floorStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Newton.window' depends on axioms: [propext, Quot.sound]
+'Newton.prune' depends on axioms: [propext, Quot.sound]
+'Newton.radixSize' depends on axioms: [propext]
+'Newton.systematic' does not depend on any axioms
+'Newton.erase' does not depend on any axioms
+'Newton.obstruct' depends on axioms: [propext, Quot.sound]
+'Newton.preserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Newton.losses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Newton.middle' does not depend on any axioms
+'Newton.proxy' does not depend on any axioms
+'Newton.indispensable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Newton.highDivisor' depends on axioms: [propext, Quot.sound]
+'Newton.superpose' does not depend on any axioms
+'Newton.worked' depends on axioms: [propext]
+'Newton.samePath' depends on axioms: [propext]
+'Newton.forcedPath' depends on axioms: [propext, Classical.choice, Quot.sound]

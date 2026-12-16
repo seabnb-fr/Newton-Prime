@@ -1,0 +1,11 @@
+1 1 1
+2 7 3
+4 33 9
+8 127 27
+16 441 81
+32 1447 243
+64 4593 729
+128 14287 2187
+256 43881 6561
+512 133687 19683
+{'N': 4094, 'B': 15, 'R': 3, 'kind': 'rows', 'oracle': 'log', 'primes': 564, 'setup_ms': 0.28757200004747574, 'bulk_ms': 460.04455399997823, 'correction_ms': 0.4844000000048254, 'count_ms': 22.35508100000061, 'decode_ms': 1.5311760000713548, 'total_ms': 484.7027830001025, 'pruned': 325, 'bucket_degree': 1536, 'correction_integers': 560, 'correction_records': 582, 'boundaries': 8, 'T': 128, 'max_distinct_factors': 5, 'horizontal_field_products': 3600, 'vertical_inverses': 579, 'crt2d_rectangles': 4, 'vertical_forwards': 142, 'vertical_length_sum': 44, 'direct_pairs': 208, 'restricted_leaf_pairs': 175, 'square_corrections': 206, 'power_corrections': 65, 'certified_blocks': 2, 'fallback_blocks': 6} {2: 14, 4: 7, 8: 3900, 16: 313, 32: 694}
