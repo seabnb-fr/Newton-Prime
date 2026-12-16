@@ -18,7 +18,7 @@ The record in [logs/matched.jsonl](logs/matched.jsonl) is the source for the tim
 | Grouped field transform | 65,535 | 6,542 | [Grouped run](logs/baseline.txt) |
 | Gate-level finite experiment | 4,094 | 564 | [Circuit checks](logs/circuit.txt) |
 
-The two largest bulk count runs use full rank on a 24-lane wheel context. The smaller grouped transform required 21 fallback blocks out of 31. The finite gate experiment required six out of eight. Each test applies to a different configuration. Historical figures in the supplement retain earlier experimental settings. The current release includes the present tests and curated logs. Superseded drafts and the complete historical development archives are excluded.
+The two largest bulk count runs use full rank on a 24-lane wheel context. The smaller grouped transform required 21 fallback blocks out of 31. The finite gate experiment required six out of eight. Each test applies to a different configuration. Historical figures in the supplement retain earlier experimental settings. The current release includes the present tests and curated logs. Superseded drafts and the complete historical development archives are excluded. This includes the programs `adaptive_dnws.cpp` and `adaptive_archive.cpp` described in the supplement.
 
 ## Engine options
 
