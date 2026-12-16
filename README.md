@@ -97,6 +97,7 @@ tectonic paper/main.tex
 | `python3 checks/chen_checks.py` | Small-parameter checks of the parts of Chen's preprint that the article assumes (see [EXTERNAL_CHECKS.md](EXTERNAL_CHECKS.md)) |
 | `bash extended.sh` | Larger tests including the one- and four-worker ordered lists through one billion |
 | `make benchmark` | Recompute the five-method timing comparison in a new local file |
+| `bash checks/s18_rerun/run_s18.sh` | Rerun the timing experiments of Section S18 of the supplement (Table 18, Figures 22 and 23); see [REPRODUCIBILITY.md](REPRODUCIBILITY.md#rerunning-section-s18) |
 | `make paper` | Build the article with the technical supplement into `paper/main.pdf` using pdfLaTeX (see [Build the PDF](#build-the-pdf)) |
 | `make verify-files` | Check the release manifest before editing |
 

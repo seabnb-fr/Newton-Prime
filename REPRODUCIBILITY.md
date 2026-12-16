@@ -39,6 +39,18 @@ g++ -O3 -march=native -pthread -std=c++20 -DHAVE_PRIMESIEVE u7_sieve.cpp $(pkg-c
 ./u7_sota sota 1000000000 5 list
 ```
 
+## Rerunning Section S18
+
+The harness that produced Table 18 and Figures 22 and 23 of the supplement is not part of this release, and neither are the individual runs behind their medians. [checks/s18_rerun](checks/s18_rerun/) reruns the same experiments with the v1.6 kernels in [checks/fast_reference_v16.inc](checks/fast_reference_v16.inc). The assignment of table rows to kernel calls follows the parameters stated in Section S18, but it is a reconstruction.
+
+```bash
+bash checks/s18_rerun/run_s18.sh
+```
+
+The script records the host and writes one CSV row per timed run, 141 in total. It checks every output against an independent sieve outside the timer and prints the new medians next to the published ones. It follows the published protocol: one thread pinned to CPU 0 on Linux, rotated method order, reused context tables, and seven repetitions at 2^22−1 and 10^8 and five at 10^9. It makes no untimed warm-up run.
+
+Comparable timings need x86-64 with AVX-512F, VPOPCNTDQ, GFNI and BMI2. The published runs used a Xeon Platinum 8573C and GCC 14.2.0. On other hosts the kernels run through the portable definitions in [checks/u7_portability.h](checks/u7_portability.h), and the script warns that the timings are not comparable. A run on an Apple M1 Pro confirmed all outputs, but there the list-output kernels were slower than the scalar wheel control.
+
 ## Verification boundaries
 
 [logs/lean.txt](logs/lean.txt) records the original standalone check. For the expanded project run `bash formal/verify.sh` and compare against [formal/axioms.txt](formal/axioms.txt). The file contains no admitted proofs. The statements formalize only the definitions and assumptions in the Lean source. Tests of finite instances do not prove an asymptotic estimate. The coverage register uses A for the article and S for the supplement. The odd-support density remains a conjecture. The recorded quick log replaces the original build directory with a relative path.

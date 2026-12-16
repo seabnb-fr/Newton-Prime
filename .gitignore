@@ -12,3 +12,4 @@ __pycache__/
 /paper/*.toc
 /paper/main.pdf
 /paper/.codemap
+/s18_results_*/
