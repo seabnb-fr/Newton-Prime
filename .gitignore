@@ -1,0 +1,14 @@
+/.codemap
+/.idea
+/formal/.lake/
+/engine/bulk.so
+/.local/
+__pycache__/
+*.pyc
+/.venv/
+/paper/*.aux
+/paper/*.log
+/paper/*.out
+/paper/*.toc
+/paper/main.pdf
+/paper/.codemap

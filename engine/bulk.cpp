@@ -17,12 +17,35 @@ constexpr uint32_t P=998244353,G=3;
 uint32_t powmod(uint32_t a,uint32_t e){uint64_t r=1,x=a;while(e){if(e&1)r=r*x%P;x=x*x%P;e>>=1;}return r;}
 void ntt(std::vector<uint32_t>& a,bool inv){size_t n=a.size();for(size_t i=1,j=0;i<n;++i){size_t bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j)std::swap(a[i],a[j]);}for(size_t l=2;l<=n;l<<=1){uint32_t root=powmod(G,(P-1)/l);if(inv)root=powmod(root,P-2);for(size_t i=0;i<n;i+=l){uint64_t w=1;for(size_t j=0;j<l/2;++j){uint32_t u=a[i+j],v=w*a[i+j+l/2]%P;a[i+j]=u+v>=P?u+v-P:u+v;a[i+j+l/2]=u>=v?u-v:u+P-v;w=w*root%P;}}}if(inv){uint32_t q=powmod(n,P-2);for(auto& x:a)x=(uint64_t)x*q%P;}}
 extern "C" int mod_product(const uint32_t*a,size_t n,const uint32_t*b,size_t m,uint32_t*out,size_t limit){if(!n||!m)return 0;size_t len=n+m-1,N=1;while(N<len)N<<=1;if(N>(1u<<23))return -1;std::vector<uint32_t>x(N),y(N);std::copy(a,a+n,x.begin());std::copy(b,b+m,y.begin());ntt(x,false);ntt(y,false);for(size_t i=0;i<N;++i)x[i]=(uint64_t)x[i]*y[i]%P;ntt(x,true);std::copy(x.begin(),x.begin()+std::min(len,limit),out);return 0;}
+// 64x64 -> 128-bit carryless multiply: PCLMULQDQ, PMULL, or a portable loop.
+#if !defined(BULK_PORTABLE_CLMUL) && (defined(__x86_64__) || defined(_M_X64))
 #include <immintrin.h>
+static inline void clmul64(uint64_t a,uint64_t b,uint64_t& lo,uint64_t& hi){
+ __m128i z=_mm_clmulepi64_si128(_mm_set_epi64x(0,a),_mm_set_epi64x(0,b),0);
+ lo=(uint64_t)_mm_cvtsi128_si64(z);hi=(uint64_t)_mm_extract_epi64(z,1);}
+#elif !defined(BULK_PORTABLE_CLMUL) && defined(__aarch64__) && (defined(__ARM_FEATURE_AES) || defined(__ARM_FEATURE_CRYPTO))
+#include <arm_neon.h>
+static inline void clmul64(uint64_t a,uint64_t b,uint64_t& lo,uint64_t& hi){
+ uint64x2_t z=vreinterpretq_u64_p128(vmull_p64((poly64_t)a,(poly64_t)b));
+ lo=vgetq_lane_u64(z,0);hi=vgetq_lane_u64(z,1);}
+#else
+static inline void clmul64(uint64_t a,uint64_t b,uint64_t& lo,uint64_t& hi){
+ uint64_t l=0,h=0;for(int k=0;k<64;++k)if((b>>k)&1){l^=a<<k;if(k)h^=a>>(64-k);}lo=l;hi=h;}
+#endif
+extern "C" int clmul_backend(){
+#if !defined(BULK_PORTABLE_CLMUL) && (defined(__x86_64__) || defined(_M_X64))
+ return 1;
+#elif !defined(BULK_PORTABLE_CLMUL) && defined(__aarch64__) && (defined(__ARM_FEATURE_AES) || defined(__ARM_FEATURE_CRYPTO))
+ return 2;
+#else
+ return 0;
+#endif
+}
 static void gf2product(const uint64_t* a,const uint64_t* b,size_t n,uint64_t* c){
  // The caller supplies n=2^h and a zeroed 2n-word result.
  if(n<=8){for(size_t i=0;i<n;++i)if(a[i])for(size_t j=0;j<n;++j)if(b[j]){
-  __m128i x=_mm_set_epi64x(0,a[i]),y=_mm_set_epi64x(0,b[j]);__m128i z=_mm_clmulepi64_si128(x,y,0);
-  c[i+j]^=(uint64_t)_mm_cvtsi128_si64(z);c[i+j+1]^=(uint64_t)_mm_extract_epi64(z,1);
+  uint64_t lo,hi;clmul64(a[i],b[j],lo,hi);
+  c[i+j]^=lo;c[i+j+1]^=hi;
  }return;}
  size_t h=n/2;std::vector<uint64_t> aa(h),bb(h),middle(n);
  for(size_t i=0;i<h;++i){aa[i]=a[i]^a[h+i];bb[i]=b[i]^b[h+i];}

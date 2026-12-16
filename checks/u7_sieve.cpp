@@ -1,4 +1,5 @@
 // U7 v1.7: factored masks, direct SIMD compaction, overflow turns and exact-count parallel prefix output.
+#include "u7_portability.h"
 #include "fast_reference_v16.inc"
 #include <thread>
 #include <pthread.h>

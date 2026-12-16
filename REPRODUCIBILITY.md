@@ -8,7 +8,7 @@ Run `make -C engine bulk.so` before using standalone engine scripts. The quick a
 
 ## What was measured
 
-The record in [logs/matched.jsonl](logs/matched.jsonl) is the source for Table 2. The generator is [engine/matched.py](engine/matched.py). Three repetitions rotate five methods at each inclusive endpoint. Timings include generation of the full sorted list. Comparison with a separately generated reference list is outside the timer. The internal bytearray sieve also supplies the seed. Repeated timings on a shared machine can vary.
+The record in [logs/matched.jsonl](logs/matched.jsonl) is the source for the timing table in Section 9.2 of the article. The generator is [engine/matched.py](engine/matched.py). Three repetitions rotate five methods at each inclusive endpoint. Timings include generation of the full sorted list. Comparison with a separately generated reference list is outside the timer. The internal bytearray sieve also supplies the seed. Repeated timings on a shared machine can vary.
 
 | Test | Inclusive limit | Prime count | Evidence |
 | --- | ---: | ---: | --- |

@@ -2,18 +2,20 @@
 \usepackage[margin=26mm,top=25mm,bottom=25mm]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,microtype,hyperref,xcolor,graphicx,placeins}
 \usepackage{tikz}
-\hypersetup{colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black,pdftitle={Prime Enumeration with Binary Newton Measurements and Near-Primorial Blocks},pdfauthor={Tigran Nersissian},pdfsubject={U7 research article and supplement}}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black,pdftitle={Prime Enumeration with Binary Newton Measurements and Near-Primorial Blocks},pdfauthor={Tigran Nersissian and Zacharie Rabahi},pdfsubject={U7 research article and supplement}}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{corollary}[theorem]{Corollary}
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
 \theoremstyle{definition}\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem*{assumptionH}{Assumption H}
+\newtheorem*{assumptionC}{Assumption C}
 \newcommand{\F}{\mathbb F_2}
 \newcommand{\N}{\mathbb N_0}
 \newcommand{\sub}{\preceq}
 \newcommand{\ind}{\mathbf 1}
 \title{Prime Enumeration with Binary Newton Measurements and Near-Primorial Blocks}
-\author{Tigran Nersissian\\\small Independent researcher, Nice, France\\\small ORCID: 0009-0001-8755-7412}
+\author{Tigran Nersissian\\\small Independent researcher, Nice, France\\\small ORCID: 0009-0001-8755-7412 \and Zacharie Rabahi}
 \date{15 December 2026}
 \renewcommand{\topfraction}{.92}
 \renewcommand{\bottomfraction}{.8}
@@ -30,27 +32,41 @@
 \begin{abstract}
 We study which binary measurements can replace the sparse code in Chen's prime enumerator based on Harvey's parity formula. Under their arithmetic estimates, a fixed linear map that separates supports of size at most $R$ and satisfies a quantitative width bound preserves deterministic $\Theta(N/\log N)$ word time for listing primes through $N$. Individual binary Newton coefficients meet the bound. Odd finite-field moments factor through them. A one-prime adjustment of the block modulus gives a classical-multiplication cost of $O((N/\log N)(\log\log N)^4(\log\log\log N)^2)$, also for the original Vandermonde measurements. We show that this order minimizes a specified cost expression under a sufficient tail constraint. For finite blocks, we give a second decoder that resolves a rank deficit by testing exactly the free coordinates. We also determine the adaptive query cost for unknown weights bounded by two or by $2^d-1$, and report full-list checks.
 \end{abstract}
-\section{What changes when the measurement map changes?}
+\section{Introduction}\label{sec:intro}
 A prime enumerator can discard most of the output channels of a convolution if the remaining channels determine sparse blocks and dense exceptions can be detected. Which properties of the channels actually matter? We separate the arithmetic, the binary recovery problem and the choice of block length. This separation yields an improvement to a classical multiplication estimate that applies to several codes.
 
 Harvey~\cite{harvey} develops the arithmetic parity identity and interval estimates building on sieving by quadratic forms~\cite{atkin}. Chen~\cite{chen2026} gives the optimal word bound, including the online square corrections, one-sided certification and simultaneous counts used here. Hirsch, Kessler and Mendlovic~\cite{hkm} develop the underlying logarithmic discretization. We use these preprints and results as specified below. In particular, the transfer is conditional on the quoted arithmetic estimates. We do not claim priority for optimal enumeration. The comparison with Chen's classical alternative concerns one architecture. Chen also discusses a smaller overhead from a different algorithm by nor~\cite{nor2026}.
 
-\begin{theorem}[Measurement transfer, overview]\label{thm:main}
-Assume the arithmetic estimates in Sections~\ref{sec:arith} and~\ref{sec:opt-transfer}. With $w=\lceil\log_2(N+1)\rceil$, $\ell=\log_2 w$ and $\lambda=\log_2\ell$, choose the squarefree blocks of Section~\ref{sec:near-primorial} with $B=\Theta(w/\lambda)$ and $R=\Theta(\ell\lambda)$ as specified below. Individual Newton rows, their odd moments and Chen's original code each allow sorted enumeration in $\Theta(N/\log N)$ word operations. The two moment codes also give the classical bound of Theorem~\ref{thm:opt-classic}.
-\end{theorem}
-Theorem~\ref{general} states the general criterion and finishes the proof. The supplementary material treats a separate question, the structure of the infinite transformed sequence. Its cyclotomic and decimation arguments are independent of the enumeration time bound.
-\section{Binary Newton coordinates}\label{sec:coordinates}
-Write $r\sub n$ if every nonzero binary digit of $r$ is also a nonzero digit of $n$. Sequence values and sums of sequence values are taken in $\F$, unless otherwise specified; indices, masks, cardinalities and moduli are ordinary integers. Set $a(n)=\ind_{\mathbb P}(n)$ and define
-\begin{equation}
- (Zf)(n)=\sum_{r\sub n} f(r),\qquad b=Za,\qquad S=\{n:b(n)=1\}.
-\end{equation}
-Lucas' theorem gives $\binom nr\equiv\ind_{r\sub n}\pmod2$. Thus $b$ is precisely OEIS A121497~\cite{oeis} reduced modulo two, and $b(n)$ is the $n$th forward difference of $a$ at zero in characteristic two.
-\begin{lemma}The map $Z$ is linear and satisfies $Z^2=I$ on $\F^{\N}$.\end{lemma}
-\begin{proof}For fixed $t\sub n$, the coefficient of $f(t)$ in $(Z^2 f)(n)$ is the number of $r$ with $t\sub r\sub n$, namely $2^{\operatorname{popcount}(n)-\operatorname{popcount}(t)}$. Its parity is one exactly when $t=n$.\end{proof}
-In particular $a(n)=\sum_{r\in S}\binom nr\pmod2$, where terms with $r>n$ vanish.
+\paragraph{Contributions.} The results are listed below; Table~\ref{tab:dependencies} records which of them depend on external work.
+\begin{enumerate}
+\item \emph{Sparse binary codes from Newton coordinates} (Section~\ref{sec:optimal}). Individual binary Newton coefficients of a zero-padded block form a code that is injective on supports of weight at most $R$ and has a one-sided decoder (Proposition~\ref{prop:opt-sparse}). Odd finite-field moments factor through these coefficients and have half the width of the full Vandermonde syndrome (Theorem~\ref{thm:opt-odd}). For fixed sets of individual rows we determine exactly which rows are indispensable (Theorem~\ref{thm:indispensable}). The bounded-weight case follows from the critical-set theorem of Roth and Benedek~\cite{rb}; we add the case of a known exact weight.
+\item \emph{Near-primorial block sizing} (Section~\ref{sec:near-primorial}). Either the largest odd primorial below a target or the next odd primorial with one prime factor deleted is a squarefree block length within a factor three of the target, with the residue density needed by the arithmetic (Lemma~\ref{lem:near-primorial}). The factor three cannot be improved within this family.
+\item \emph{A code-independent transfer criterion} (Section~\ref{sec:opt-transfer}). Within Chen's architecture, any fixed binary linear code that separates light supports and satisfies a width bound preserves the sorted $\Theta(N/\log N)$ word bound (Theorem~\ref{general}). Individual Newton rows and their odd moments satisfy it (equation~\eqref{eq:opt-width}), and Theorem~\ref{thm:opt-transfer} gives the resulting bound for them.
+\item \emph{A classical-multiplication refinement} (Theorem~\ref{thm:opt-classic}). With near-primorial blocks and a larger recovery radius, the classical alternative improves from $(\log\log N)^7$ in Chen's Section~6 to $(\log\log N)^4(\log\log\log N)^2$. This gain comes from block sizing and tail control, not from the Newton code: it holds equally for Chen's original Vandermonde code, and it does not use the uniform convolution circuits. Proposition~\ref{proxy} shows that, under the tail budget of the argument, this order minimizes its cost expression; this is not a lower bound for prime enumeration.
+\item \emph{Query complexity of Newton rows} (Section~\ref{sec:queries}). On a Boolean cube of dimension $w\ge2$, adaptive recovery of a support of known exact weight two uses $2w-1$ rows, which is optimal (Theorem~\ref{thm:pair}). For an unknown weight at most $2^d-1$ the adaptive optimum equals the size $\sum_{j\le d}\binom wj$ of the fixed critical set, whereas for an unknown weight at most two it is $2w$, against $1+w+\binom w2$ fixed rows (Theorem~\ref{adapt}).
+\item \emph{Finite completion and experiments} (Section~\ref{sec:experiments}). A rank-deficient restricted code is completed by exactly as many coordinate tests as its rank deficit (Proposition~\ref{completion}). In the measured range a conventional sieve remains faster.
+\end{enumerate}
+Theorems~\ref{thm:main}, \ref{thm:opt-transfer}, \ref{thm:opt-classic} and~\ref{general} are conditional on the preprints of Harvey and Chen, through Assumptions~H and~C of Section~\ref{sec:arith}; the sharp bound also depends on~\cite{openaifft}. The other results, including Proposition~\ref{proxy}, do not depend on these preprints (Table~\ref{tab:dependencies}). Section~\ref{sec:formal} lists the Lean counterparts. Theorem~\ref{thm:main} below summarizes the transfer of Chen's bound to other measurement codes.
 
-The same binary transform occurs on diagonals of cellular automata~\cite{march,u1} and in finite differences. This motivates the coordinates. The arithmetic source of information here is the parity of representations by quadratic forms. Global coefficients of the infinite sequence and local coefficients on a padded block have different indices. In the rest of the article $S$ denotes a measurement width.
-\section{Sparse Newton measurement theory}\label{sec:optimal}
+\begin{theorem}[Measurement transfer, overview]\label{thm:main}
+Suppose that Assumptions~H and~C of Section~\ref{sec:arith} hold. With $w=\lceil\log_2(N+1)\rceil$, $\ell=\log_2 w$ and $\lambda=\log_2\ell$, choose the squarefree blocks of Section~\ref{sec:near-primorial} with $B=\Theta(w/\lambda)$ and $R=\Theta(\ell\lambda)$ as specified below. Individual Newton rows, their odd moments and Chen's original code each allow sorted enumeration in $\Theta(N/\log N)$ word operations. The two moment codes also give the classical bound of Theorem~\ref{thm:opt-classic}.
+\end{theorem}
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}p{.43\linewidth}cccc@{}}\toprule
+Result & \multicolumn{2}{c}{Harvey~\cite{harvey}} & \multicolumn{2}{c}{Chen~\cite{chen2026}}\\
+ & Thm 2.6 & Thm 8.2 & \S\S3, 5 & Lemma 1, \cite{openaifft}\\\midrule
+Codes and indispensable rows (Section~\ref{sec:optimal}) & -- & -- & -- & --\\
+Near-primorial blocks (Section~\ref{sec:near-primorial}) & -- & -- & -- & --\\
+Sharp bound (Theorems~\ref{thm:opt-transfer} and~\ref{general}) & yes & yes & yes & yes\\
+Classical refinement (Theorems~\ref{thm:opt-classic} and~\ref{general}) & yes & yes & yes & --\\
+Restricted cost comparison (Proposition~\ref{proxy}) & -- & -- & -- & --\\
+Query complexity (Section~\ref{sec:queries}) & -- & -- & -- & --\\
+Finite completion (Proposition~\ref{completion}) & -- & -- & -- & --\\\bottomrule
+\end{tabular}
+\caption{External inputs of the main results; ``yes'' means the result uses that input. Standard results such as the prime number theorem, Bertrand's postulate, Reed--Muller and BCH distances and the AKS test are not listed. Table~\ref{tab:lean} gives the formal status of each result.}\label{tab:dependencies}
+\end{table}
+\paragraph{Organization.} Section~\ref{sec:coordinates} fixes the computational model, the Newton transform and the notation. Section~\ref{sec:optimal} develops the sparse codes and Section~\ref{sec:arith} the arithmetic framework, including the precise external assumptions and a worked example. Section~\ref{sec:near-primorial} constructs the block lengths, and Section~\ref{sec:opt-transfer} proves the transfer results. Section~\ref{sec:queries} treats adaptive queries, Section~\ref{sec:formal} the formal verification, Section~\ref{sec:experiments} the finite implementation, and Section~\ref{sec:limits} concludes with limitations and open problems. The supplementary material treats the structure of the infinite transformed sequence, the evolution of finite sieve states and the details of the implementations. Its cyclotomic and decimation arguments are independent of the enumeration time bound.
+\section{Computational model and Newton coordinates}\label{sec:coordinates}
 \subsection{The output lower bound and the computational model}
 Let $N$ be the inclusive upper bound and put $w=\lceil\log_2(N+1)\rceil$. A word RAM has words of $\Theta(w)$ bits, with indexed memory access and ordinary word arithmetic and bit operations at unit cost. The output contract is the increasing list of prime integers, one integer per word; it is not merely $\pi(N)$, a compressed list of gaps, or a program for generating the primes. The prime number theorem implies the lower bound
 \begin{equation}\label{eq:outputlb}
@@ -58,6 +74,37 @@ Let $N$ be the inclusive upper bound and put $w=\lceil\log_2(N+1)\rceil$. A word
 \end{equation}
 In the fixed-alphabet bit model the explicit binary output instead has length $\Theta(\sum_{p\leq N}\log p)=\Theta(N)$. This distinction matters: word-RAM optimality alone is not a proof of bit-time optimality. Chen~\cite{chen2026} reports the deterministic optimal word-RAM bound; Ye and Ye~\cite{yeye} separately report linear bit time on multitape Turing machines. Our aim here is to attain the same word-RAM bound with the actual Newton coordinates of the support calculus, not to assert an improvement on the explicit-output lower bound or priority for solving the prime enumeration problem.
 
+\subsection{Binary Newton coordinates}
+Write $r\sub n$ if every nonzero binary digit of $r$ is also a nonzero digit of $n$. Sequence values and sums of sequence values are taken in $\F$, unless otherwise specified; indices, masks, cardinalities and moduli are ordinary integers. Set $a(n)=\ind_{\mathbb P}(n)$ and define
+\begin{equation}
+ (Zf)(n)=\sum_{r\sub n} f(r),\qquad b=Za,\qquad S=\{n:b(n)=1\}.
+\end{equation}
+Lucas' theorem gives $\binom nr\equiv\ind_{r\sub n}\pmod2$. Thus $b$ is precisely OEIS A121497~\cite{oeis} reduced modulo two, and $b(n)$ is the $n$th forward difference of $a$ at zero in characteristic two.
+\begin{lemma}\label{lem:involution}The map $Z$ is linear and satisfies $Z^2=I$ on $\F^{\N}$.\end{lemma}
+\begin{proof}For fixed $t\sub n$, the coefficient of $f(t)$ in $(Z^2 f)(n)$ is the number of $r$ with $t\sub r\sub n$, namely $2^{\operatorname{popcount}(n)-\operatorname{popcount}(t)}$. Its parity is one exactly when $t=n$.\end{proof}
+In particular $a(n)=\sum_{r\in S}\binom nr\pmod2$, where terms with $r>n$ vanish.
+
+The same binary transform occurs on diagonals of cellular automata~\cite{march,u1} and in finite differences. This motivates the coordinates. The arithmetic source of information here is the parity of representations by quadratic forms. Global coefficients of the infinite sequence and local coefficients on a padded block have different indices. In the rest of the article $S$ denotes a measurement width.
+\subsection{Notation}
+Table~\ref{tab:notation} collects the symbols shared by the main article.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}lp{.74\linewidth}@{}}\toprule
+Symbol & Meaning\\\midrule
+$N$, $w$ & inclusive upper bound; its bit length $w=\lceil\log_2(N+1)\rceil$ (words have $\Theta(w)$ bits)\\
+$\ell$, $\lambda$ & $\ell=\log w$ and $\lambda=\log\ell$; logarithms are to base two\\
+$Z$, $\sub$ & submask transform over $\F$; containment of binary digits\\
+$B$, $m$, $U$ & small block length; $m=\lceil\log_2B\rceil$; $U=2^m-1$\\
+$W$, $J$ & large block length, with $B\mid W$; $J=W/B$\\
+$R$ & sparsity bound: supports of weight at most $R$ are decoded exactly\\
+$S$ & width of a block syndrome in bits\\
+$s_T$, $d$ & individual Newton row of mask $T$; largest degree $|T|$ measured\\
+$\rho(D)$ & number of quadratic residues, including zero, modulo an odd squarefree $D$\\
+$L$ & length of the vertical transforms, $L\asymp N/(Ww)$\\
+$h$ & parity of the quadratic-form representations (Section~\ref{sec:arith})\\\bottomrule
+\end{tabular}
+\caption{Notation of the main article. In Sections~\ref{sec:indispensable} and~\ref{sec:queries}, $w$ instead denotes the dimension of a full Boolean cube and $N=2^w$ its number of points. Several letters are also reused locally and defined where they occur, for example $h$ in Proposition~\ref{completion} and $m$, $d$, $T$ in the counting paragraph of Section~\ref{sec:completion}. The supplement defines its own notation.}\label{tab:notation}
+\end{table}
+\section{Sparse binary codes from Newton coordinates}\label{sec:optimal}
 \subsection{A sparse code consisting of individual Newton coefficients}
 Take a block of $B$ consecutive integer positions, not necessarily a power of two. Put $m=\lceil\log_2 B\rceil$ and $U=2^m-1$. Write $v$ for its binary indicator padded by zero on $B,\ldots,U$, and $c=Zv$ for its local Newton vector. For an index mask $T\subseteq\{0,\ldots,m-1\}$ (identified with its integer mask), set
 \begin{equation}\label{eq:opt-row}
@@ -103,8 +150,8 @@ With the optional constant offset, each factor is affine instead of linear. Redu
 The odd-power syndrome removes redundant even-power channels of the ordinary Vandermonde syndrome, a standard binary BCH-type principle. The contribution here is its explicit factorization through the high-index Newton rows. The compact width is half that of a $2R$-field-symbol syndrome at the same field size. We may choose the smaller of $S_{\mathrm{row}}$ and $S_{\mathrm{odd}}$ for a given parameter set. For example $B=15,R=3$ gives 11 versus 12 bits, while $B=105,R=3$ gives 29 versus 21 bits. Both encodings retain the one-sided certificate of Proposition~\ref{prop:opt-sparse}. They need not be optimal among all binary linear codes.
 
 
-\subsection{Which individual Newton rows are indispensable?}
-Let $w\ge1$, $N=2^w$, $\mathcal B_w=\{0,1\}^w$, and $f:\mathcal B_w\to\F$ be an unknown binary state. Write $y=\overline r$ for the bitwise complement of an index $r$ within the $w$-bit cube. For a coordinate set $T\subseteq\{0,\ldots,w-1\}$, let $m_T=\sum_{j\in T}2^j$. The high Newton row at $N-1-m_T$ is exactly the Boolean moment
+\subsection{Which individual Newton rows are indispensable?}\label{sec:indispensable}
+In this subsection and in Section~\ref{sec:queries}, $w$ denotes the dimension of a full Boolean cube and $N=2^w$ its number of points; these local meanings are unrelated to the word size and the enumeration bound of the computational model above and of Section~\ref{sec:opt-transfer}. Let $w\ge1$, $N=2^w$, $\mathcal B_w=\{0,1\}^w$, and $f:\mathcal B_w\to\F$ be an unknown binary state. Write $y=\overline r$ for the bitwise complement of an index $r$ within the $w$-bit cube. For a coordinate set $T\subseteq\{0,\ldots,w-1\}$, let $m_T=\sum_{j\in T}2^j$. The high Newton row at $N-1-m_T$ is exactly the Boolean moment
 \begin{equation}\label{eq:highmoment}
  \mu_T=(Zf)(N-1-m_T)=\bigoplus_{r\in\mathcal B_w} f(r)\prod_{j\in T}y_j.
 \end{equation}
@@ -122,36 +169,13 @@ For exact weight $t\le N/2$, pad both halves by the same $t-2^{k-1}$ labels outs
 
 For sufficiency, any nonzero binary function on a $w$-cube whose moments of degree at most $d<w$ all vanish has weight at least $2^{d+1}$. This standard dual Reed--Muller distance bound can be seen by induction: split the function into $f_0,f_1$ by the last bit. If $f_0+f_1$ is nonzero, its moments through degree $d$ vanish and its weight is at most the weight of the original function. Otherwise $f_0=f_1$, and the moments involving the last bit imply vanishing through degree $d-1$ on $f_1$, yielding the required doubled bound. The base case $d=-1$ is the trivial weight bound 1; when all degrees are measured the Boolean transform is invertible. The difference of two states of weight at most $t$ has weight at most $2t<2^{d+1}$ when $d<w$. Thus the moments determine the support. The exact-weight case follows from the same argument with known constant parity and, when needed, complementing the states.
 \end{proof}
-The theorem is stronger than merely specifying the minimum degree: even a cleverly chosen set of high-degree individual rows cannot replace one of the indispensable low-degree rows. It is not a bound for unrestricted linear combinations of rows, nor for adaptive queries. Those are different measurement models.
+The theorem is stronger than merely specifying the minimum degree: even a cleverly chosen set of high-degree individual rows cannot replace one of the indispensable low-degree rows. It is not a bound for unrestricted linear combinations of rows, nor for adaptive queries. Those are different measurement models. Reed--Muller distance and binary BCH power sums are classical~\cite{rmcodes}; we use both coding principles as established results.
 
-\subsection{Adaptive recovery of two survivors is information-theoretically optimal}
-\begin{theorem}[Optimal adaptive pair recovery]\label{thm:pair}
-For $w\ge2$, if the exact weight is known to be two, an adaptive algorithm recovers the two unknown labels using at most $2w-1$ individual Newton rows. This is the minimum possible worst-case number of binary queries, even without restricting the allowed binary queries to Newton coordinates. Weight one requires $w$ bits, which is also optimal.
-\end{theorem}
-\begin{proof}
-Measure the $w$ first-degree rows to obtain $s=y^{(1)}\oplus y^{(2)}$. Since the labels are distinct, choose a coordinate $k$ with $s_k=1$. Exactly one label has bit $k$ equal to one. Its other $w-1$ bits are precisely $\mu_{\{k,j\}}$, $j\ne k$, because the other label contributes zero. The first label $z$ is thus recovered, with $z_k=1$ known, and the other is $z\oplus s$. Complement both labels to recover the original indices. For the lower bound a binary decision tree must distinguish $\binom{2^w}{2}$ possible unordered pairs. Its depth is at least $\lceil\log_2\binom{2^w}{2}\rceil=2w-1$ for $w\ge2$. The weight-one argument uses the $2^w$ possible labels. The $w=1$ exact-two case has only one state and needs no query.
-\end{proof}
-
-\subsection{When adaptive queries save a full degree layer}
-Write $Q_w(t)$ for the minimum worst-case number of individual rows in a deterministic adaptive tree on supports of size \emph{at most} $t$. The weight is unknown. Put $V(w,d)=\sum_{j=0}^d\binom wj$. Roth and Benedek~\cite[Section 2]{rb} follow the path of the zero input for an adaptive lower bound. Following a singleton instead forces one more layer at the upper end of each dyadic range.
-
-\begin{theorem}[Singleton path and the two-point threshold]\label{adapt}
-For $1\le d\le w$,
-\[
- Q_w(2^d-1)=V(w,d).
-\]
-Also $Q_w(2)=2w$ for $w\ge 1$. In particular, when $w\ge2$, raising the bound from two to three changes the optimum from $2w$ to $1+w+\binom w2$.
-\end{theorem}
-\begin{proof}
-Use complemented labels. Consider the path of $A=\{0\}$. For every $T$ of size at most $d$ take the alternative $A_T=A\triangle D_T$, where $D_T$ is the cube from Theorem~\ref{thm:indispensable}. Since $0\in D_T$, the alternative has size $2^{|T|}-1$, including zero for $T=\varnothing$. The two inputs differ in exactly row $T$. If this row is absent on the path of $A$, both inputs take the same branches and receive the same output. Thus all $V(w,d)$ rows occur on this one path. The fixed critical set achieves equality.
-
-For the second assertion, first read parity and all $w$ singleton moments. Odd parity identifies a singleton via its bits. With even parity a zero bit vector identifies the empty support, since distinct labels have nonzero XOR. Otherwise the pair algorithm requires only $w-1$ further queries. The number of possible inputs is $1+2^w+\binom{2^w}{2}>2^{2w-1}$, proving optimality.
-\end{proof}
-For instance $Q_8(2)=16$ while $Q_8(3)=37$. The second expense already arises on one singleton path. The lower bound concerns adaptive queries of individual rows. Mixing rows arbitrarily changes the model. The program \texttt{adaptive.py} enumerates the small decision-tree optima and tests the alternatives through width eight.
-
-\paragraph{Scope of the query bound.} The pair algorithm uses a known cardinality and binary answers. The proof of necessity concerns a fixed set of individual rows on a complete cube. Reed--Muller distance and binary BCH power sums are classical~\cite{rmcodes}. Adaptive sparse M\"obius recovery also appears in Erginbas et al.~\cite{erg}, for real-valued sparse polynomials with evaluation queries. Their measurement model differs from the parity queries here. We use both coding principles as established results.
-\section{Constructing the measurements directly}\label{sec:arith}
+\section{The arithmetic framework}\label{sec:arith}
 For odd $u>0$, let $h(u)$ be the parity of the representations of $u$ by $a^2+4b^2$, $a^2+2b^2$, and $a^2-2b^2$ with $a$ positive odd, $b>0$, and $a\ge2b$ for the last form. Put $h(u)=0$ for even $u$ and at zero. Harvey's Theorem 2.6~\cite{harvey} identifies $h(u)$ with the parity of representations $u=a^2p^e$, where $a,p$ are positive and odd, $p$ is prime and $e\ge1$. The representations with $a=e=1$ are exactly the odd primes. We apply a chosen Newton syndrome to $h$, then cancel the other representations by XOR. No target prime bitmap is required to define the syndrome.
+\begin{assumptionH}[Harvey~\cite{harvey}]
+(H1) Harvey's Theorem 2.6: for odd $u>0$, $h(u)$ is the parity of the number of representations $u=a^2p^e$ described above. (H2) Harvey's Theorem 8.2: the heavy-block estimate~\eqref{eq:opt-heavy}, under its size hypothesis.
+\end{assumptionH}
 
 Here is the algebraic reason that linear Newton channels can enter a fast convolution before its inverse transform. Let $f,g$ be finite binary arrays and let $\omega_j$ be the packed syndrome of the singleton at offset $j$. For offsets $r,s<B$ put $t=(r+s)\bmod B$ and $\gamma=\lfloor(r+s)/B\rfloor$. Then for the ordinary convolution $f*g$ in characteristic two,
 \begin{equation}\label{eq:opt-carry}
@@ -161,7 +185,13 @@ Here is the algebraic reason that linear Newton channels can enter a fast convol
 \end{equation}
 It follows by grouping the pairs of indices by quotient and remainder. In particular, changing the Newton code changes only the binary coefficients $\omega_t$, not the residue positions, carry handling, or polynomial transforms. As shown in the supplement, OR convolution expresses pointwise products in Newton coordinates, while~\eqref{eq:opt-carry} deals with ordinary additive convolution, including its carries. These are different operations.
 
-To state the arithmetic dependencies precisely, write $\ell=\log w$ and $\lambda=\log\ell$ for sufficiently large $N$. Chen's Section 3 and Appendix A~\cite{chen2026} give a CRT-sliced, word-packed arithmetic procedure for computing the syndrome of the three forms. Its sharp version invokes uniform characteristic-two convolution circuits of size $O(L(\log L)^{5/8})$. Chen's Section 5 gives simultaneous exact prefix counts at the aligned boundaries of sufficiently large blocks. We assume these subroutine bounds. The following parameter check is needed because our individual Newton code can have more channels than the power-sum code used in that paper.
+To state the arithmetic dependencies precisely, write $\ell=\log w$ and $\lambda=\log\ell$ for sufficiently large $N$. Chen's Section 3 and Appendix A~\cite{chen2026} give a CRT-sliced, word-packed arithmetic procedure for computing the syndrome of the three forms. Its sharp version invokes uniform characteristic-two convolution circuits of size $O(L(\log L)^{5/8})$, constructed deterministically in Chen's Appendix~A, Lemma~1; that construction in turn uses the circuit family and shifted-prime estimate of~\cite{openaifft}. The sharp theorem below therefore depends on both preprints, whereas the classical-multiplication variant of Theorem~\ref{thm:opt-classic} does not use these circuits. Chen's Section 5 gives simultaneous exact prefix counts at the aligned boundaries of sufficiently large blocks. We assume these subroutine bounds in the following form.
+\begin{assumptionC}[Chen~\cite{chen2026}]
+(C1) The word-packed computation of block syndromes of $h$ in Chen's Section 3 and Appendix A (CRT-sliced, in our terminology), with the stage costs displayed in Section~\ref{sec:params}, applied to an odd squarefree block length $B\mid W$ and to a fixed $\F$-linear small-block code given by the bit masks of its singleton images. (C2) The uniform characteristic-two convolution circuits of size $O(L(\log L)^{5/8})$ of Chen's Appendix A, Lemma 1, together with their deterministic construction in $O(L\operatorname{polylog}L)$ word operations; they are used only for the sharp bound. The size bound is~\cite[Theorem 7.1]{openaifft}, an existence statement, and the construction time is sketched in Chen's appendix rather than proved. (C3) The simultaneous exact prime counts of Chen's Section 5 at the aligned boundaries of the large blocks.
+\end{assumptionC}
+Chen states (C1) for primorial-prefix blocks and the power-sum code; the next paragraph explains why the argument applies in the generality stated. The script \texttt{checks/chen\_checks.py} tests the identities and procedures of Chen's Sections 2--5 and the parameter choices and algebraic identities in the proof of Chen's Lemma 1 on small parameters. It does not test asymptotic costs or the circuit size bound.
+
+Chen takes $B$ and $W$ to be odd primorial prefixes. Chen's analysis uses the prefix property only to estimate $\rho(B)/B$ and to bound the size lost to the next prime, which is absorbed into $B=w^{3/4+o(1)}$ in the main regime of that paper and enters the cost of its classical alternative; the remaining steps use only that $B$ is odd, squarefree and divides $W$. The small-block code enters the horizontal stage only through the bit masks of its singleton images, combined by $\F$-linearity, which is what permits the substitution of~\eqref{eq:opt-carry}. Lemma~\ref{lem:near-primorial} supplies the residue estimate for our blocks, and $W$ remains an odd primorial prefix. The parameter check of Section~\ref{sec:params} is needed because our individual Newton code can have more channels than the power-sum code used in that paper.
 
 
 \subsection{Worked example: an actual prime block without a target bitmap}
@@ -194,13 +224,15 @@ Let $P$ be the largest odd primorial at most $X$, and $q$ the next odd prime, so
 \end{proof}
 The sizing construction uses only small primes. It preserves divisibility $B|W$ by choosing $W$ as a larger odd primorial containing $q$, so the horizontal and vertical CRT slices remain compatible. For example, at $X=10^6$ the ordinary prefix is $255255$; replacing 5 by 19 gives $969969$ instead. This simple parameter adjustment avoids a potentially growing underutilization of the word.
 
-\begin{corollary}[Sharpness within the deletion family]
+\begin{corollary}[Sharpness within the deletion family]\label{cor:near-sharp}
 No constant larger than $1/3$ works uniformly for the two choices in Lemma~\ref{lem:near-primorial}.
 \end{corollary}
 \begin{proof}
 Take $X=Pq-1$ along consecutive odd primorials $P,Pq$. Every allowed deletion divides $Pq$ by at least three, and $P\le Pq/3$. The largest feasible ratio is $Pq/(3(Pq-1))$, tending to $1/3$.
 \end{proof}
-\section{Proof of output-optimal enumeration}\label{sec:opt-transfer}
+\section{Output-optimal enumeration and the classical refinement}\label{sec:opt-transfer}
+This section proves the transfer results. Section~\ref{sec:params} fixes the parameters and substitutes them into the stage costs of Assumption~C. Section~\ref{sec:sharp} specifies the enumerator and proves the sharp bound (Theorem~\ref{thm:opt-transfer}), which uses all of Assumption~C. Section~\ref{sec:classic} proves the classical refinement (Theorem~\ref{thm:opt-classic}), which does not use the circuits (C2). Section~\ref{sec:general} isolates the properties of the code that the argument uses (Theorem~\ref{general}), and Section~\ref{sec:limit} shows that the classical order minimizes the cost expression of this argument under its tail budget (Proposition~\ref{proxy}).
+\subsection{Parameter regime and stage costs}\label{sec:params}
 Choose the large-block size $W=\exp(\Theta(\ell\lambda))$ as a sufficiently large odd primorial prefix. Take $X=w/(A_0\lambda)$ with a sufficiently large fixed $A_0$ and use Lemma~\ref{lem:near-primorial} to select $B\in[X/3,X]$, with $B\mid W$. Put $R=\lceil C_R\ell\lambda\rceil$, where $C_R$ is chosen relative to the constant in $\log W$. These near-word-sized blocks replace the smaller $w^{3/4+o(1)}$ blocks of the earlier sharp parameter regime. For the arithmetic computation, pad $[0,N+1)$ to $[0,n)$ with $n=W\lceil(N+1)/W\rceil$. Then $n-N=O(W)=N^{o(1)}$. Below, use the padded inclusive endpoint $n-1$ as the working bound (denoted by $N$ for the estimates); discard output above the original bound. Every large block is complete. All logarithms in the complexity estimates are base two unless a different base is specified. For the raw row family, $m=O(\ell)$ and $d=O(\lambda)$, so
 \begin{equation}\label{eq:opt-width}
  \log S_{\mathrm{row}}=O(\lambda^2),\qquad
@@ -242,21 +274,22 @@ These bounds are all $o(1)$ even after the $O(\ell)$ recursion levels needed for
  \centering\includegraphics[width=.94\linewidth]{final_inverse_exponents.pdf}
  \caption{Improvement of the theoretical inverse-stage estimate. The horizontal exponent measures cost relative to the output budget $N/w$, not milliseconds. The larger block choice changes the exponent from $-1/8+o(1)$ to $-3/8+o(1)$ without changing the optimal overall order.}
 \end{figure}
+\subsection{The enumerator and the sharp bound}\label{sec:sharp}
 \paragraph{Algorithm specification.} The following steps define the bounded enumerator, with the asymptotic subroutines from the cited papers used as black boxes at their specified costs.
 \begin{enumerate}
 \item Choose $W,B,R$ as above. Construct the singleton code weights and the sparse inverse table, including an explicit missing marker; store each decoded list in increasing order.
 \item Compute the initial primes through the complete large block containing $\sqrt N$. Compute all packed quadratic syndromes via the carry identity (\ref{eq:opt-carry}) and the cited CRT-sliced convolution. XOR out the small-prime composite representations and schedule the known forward corrections.
-\item Compute exact prefix counts at every large-block boundary, independently of the syndrome decoding. For $x\ge\sqrt N$ and $a=\pi(\lfloor\sqrt N\rfloor)$, the partial sieve count $\phi(x,a)$ counts integers in $[1,x]$ with no factor among the first $a$ primes. Every survivor is 1 or a prime greater than $\sqrt N$, so $\pi(x)=\phi(x,a)+a-1$. Differences give the required block counts. Use the simultaneous counting bound from Chen, which adapts the logarithmic-bucketing approach of Hirsch, Kessler and Mendlovic~\cite{hkm}, not a separate full sieve for every boundary.
+\item Compute exact prefix counts at every large-block boundary, independently of the syndrome decoding. For $\sqrt N\le x\le N$ and $a=\pi(\lfloor\sqrt N\rfloor)$, the partial sieve count $\phi(x,a)$ counts integers in $[1,x]$ with no factor among the first $a$ primes. Every survivor is 1 or a prime greater than $\sqrt N$, so $\pi(x)=\phi(x,a)+a-1$. Differences give the required block counts. Use the simultaneous counting bound from Chen, which adapts the logarithmic-bucketing approach of Hirsch, Kessler and Mendlovic~\cite{hkm}, not a separate full sieve for every boundary.
 \item Visit the remaining large blocks from left to right. Extract nonzero syndromes and look up their tentative light supports. Compare the sum of their weights with the exact difference of prefix counts. If they differ, discard the tentative list and run an exact deterministic primality test on each integer in the affected block. Otherwise accept the decoded list.
 \item Emit the certified positions in order and XOR their forward odd-square corrections into later syndromes. Stop at the original upper bound.
 \end{enumerate}
 The correctness invariant is that when a large block is visited, every earlier composite representation in its syndrome has already been removed. The count oracle is independent of the tentative output. In particular, a heavy block may produce false tentative positions, but it cannot be accepted by the count test.
 
 \begin{theorem}[Output-optimal Newton enumeration, relative to the cited arithmetic results]\label{thm:opt-transfer}
-Using Harvey's parity and heavy-block estimates and the uniform convolution and simultaneous counting procedures of Chen, the primes at most $N$ can be listed deterministically and in increasing order using either of the Newton syndromes above, in $\Theta(N/\log N)$ word-RAM operations, including preparation. The first $k$ primes can consequently be generated in $\Theta(k)$ total word operations.
+Under Assumptions~H and~C (Harvey's parity and heavy-block estimates, Chen's CRT-sliced syndrome computation, the uniform convolution circuits of Chen's Lemma~1, built on~\cite{openaifft}, and Chen's simultaneous counting procedure), the primes at most $N$ can be listed deterministically and in increasing order using either of the Newton syndromes above, in $\Theta(N/\log N)$ word-RAM operations, including preparation. The first $k$ primes can consequently be generated in $\Theta(k)$ total word operations.
 \end{theorem}
 \begin{proof}
-First sieve an initial prefix extending through the large block containing $\sqrt N$, at a cost $o(N/w)$. From the computed syndrome array of $h$, cancel every representation $a^2p^e\le N$ with odd $a,p$ and $p\le\sqrt N$ and either $e\ge2$ or $a>1$. Their counts are bounded by $O(\sqrt N\log N)$ for $e\ge2$ and $O(N/w)$ for $e=1,a>1$; the latter follows from $\sum_{a\ge3}\pi(N/a^2)$ by splitting at $a=N^{1/4}$ and using the prime number theorem bound on the first part. For primes $p>\sqrt N$ discovered in the initial prefix, also apply their forward odd-square corrections before processing the remaining blocks in increasing order. For an already certified prime $p>\sqrt N$, its first forward odd-square correction is $9p$, so its distance $8p>W$ puts all such corrections in later large blocks. By induction the syndrome in the current block is exactly that of its odd primes.
+First sieve an initial prefix extending through the large block containing $\sqrt N$, at a cost $o(N/w)$. From the computed syndrome array of $h$, cancel every representation $a^2p^e\le N$ with odd $a,p$ and $p\le\sqrt N$ and either $e\ge2$ or $a>1$. Their counts are bounded by $O(\sqrt N\log N)$ for $e\ge2$ and $O(N^{3/4})$ for $e=1,a>1$. Including the forward corrections $a^2p$ of the larger primes treated below, all representations with $e=1$ and $a>1$ number at most $\sum_{a\ge3}\pi(N/a^2)=O(N/w)$, by splitting at $a=N^{1/4}$ and using the prime number theorem bound on the first part. For primes $p>\sqrt N$ discovered in the initial prefix, also apply their forward odd-square corrections before processing the remaining blocks in increasing order. For an already certified prime $p>\sqrt N$, its first forward odd-square correction is $9p$, so its distance $8p>W$ puts all such corrections in later large blocks. By induction the syndrome in the current block is exactly that of its odd primes.
 
 Scan packed words, skipping zero syndrome entries. The array scan uses $O(NS/(Bw))$ word operations, which is $o(N/w)$. At most $\pi(N)$ nonzero small-block syndromes require a sparse table lookup. Standard subword tables (constructed for chunks of a fixed fraction of a word) suffice to locate nonzero groups in constant time per reported group; the table preparation is $o(N/w)$. Each stored list is sorted within its block, and extracting its entries costs one operation per reported entry. Sum the lengths of the tentative lists and compare them with the independently supplied exact count for that large block. Proposition~\ref{prop:opt-sparse} proves that equality certifies every light decoding, while strict inequality detects at least one heavy block. No tentative prime from a failed block is used to update later blocks. For failure, enumerate that large block by deterministic polynomial-word-time primality tests (AKS~\cite{aks}) on its positions. Emit its true primes and apply their forward corrections before advancing.
 
@@ -266,18 +299,18 @@ To account for failures, use Harvey's Theorem 8.2~\cite{harvey}, with $y=\sqrt N
 \end{equation}
 under its size hypothesis $R^4\log(5B)\log(4R^2\log(5B))=o(\log N)$. Primes in this range are square-$y$-rough, meaning their prime exponents at all primes at most $y$ are even. Here $R^4\log(5B)\log(4R^2\log(5B))=O(\ell^5\lambda^5)=o(w)$, and the bracket is $O(B\lambda/w)$. Choose $A_0$ sufficiently large so that it is at most $1/2$ for all sufficiently large $N$. Then $H\ll(N/B)2^{-R}$. Taking $C_R$ large enough relative to the constant in $\log W$ gives $HW\operatorname{poly}(w)=o(N/w)$. The independent batch prefix counts and all bulk syndrome computations cost $o(N/w)$ by the preceding arithmetic estimates. Preparation, corrections, decoding, verification, fallback and explicit output therefore cost $O(N/w)$ in total, and~\eqref{eq:outputlb} supplies the matching lower bound. For the first $k$ primes, use successive dyadic bounds, retaining only the new interval's output, and stop at the bound containing the $k$th prime. The sum of the bounded running times is $O(k)$ since $p_k=\Theta(k\log k)$; output gives $\Omega(k)$.
 \end{proof}
-The theorem is a transfer of an optimal complexity result to Newton coordinates, not an independent proof of Chen's uniform circuit construction or of the simultaneous prime-counting result. The individual-row substitution and the parameter checks above establish a mathematically distinct representation within that architecture. In particular it is unnecessary to compute a dense prime bitmap and then take its Newton transform. This proves Theorem~\ref{thm:main} under the cited arithmetic results. It does not imply that the current finite implementation runs at the stated asymptotic bound.
+The theorem is a transfer of an optimal complexity result to Newton coordinates, not an independent proof of Chen's uniform circuit construction or of the simultaneous prime-counting result. The individual-row substitution and the parameter checks above establish a mathematically distinct representation within that architecture. In particular it is unnecessary to compute a dense prime bitmap and then take its Newton transform. With Theorems~\ref{thm:opt-classic} and~\ref{general} below and the remark on Chen's code that follows Theorem~\ref{general}, this proves Theorem~\ref{thm:main} under the cited arithmetic results. It does not imply that the current finite implementation runs at the stated asymptotic bound.
 
-\subsection{Classical polynomial multiplication: a second parameter bound}
+\subsection{Classical polynomial multiplication: a second parameter bound}\label{sec:classic}
 \begin{theorem}[Classical-multiplication parameter refinement]\label{thm:opt-classic}
-Within the CRT-sliced arithmetic and batch-counting architecture of Chen~\cite{chen2026}, replace the sharp vertical inverse circuits by classical finite-field polynomial multiplication of cost $O(L\log L\log\log L)$ (Cantor--Kaltofen~\cite{cantor}) and use the compressed Newton moment syndrome. With the near-primorial rule of Lemma~\ref{lem:near-primorial}, the resulting bound is
+Assume H and parts (C1) and (C3) of Assumption~C. Within the CRT-sliced arithmetic and batch-counting architecture of Chen~\cite{chen2026}, replace the sharp vertical inverse circuits by classical finite-field polynomial multiplication of cost $O(L\log L\log\log L)$ (Cantor--Kaltofen~\cite{cantor}) and use the compressed Newton moment syndrome. With the near-primorial rule of Lemma~\ref{lem:near-primorial}, the resulting bound is
 \begin{equation}\label{eq:opt-classic}
  O\left(\frac{N}{\log N}(\log\log N)^4(\log\log\log N)^2\right).
 \end{equation}
 This improves the exponent 7 of the classical alternative stated in Chen's Section 6 to $4+o(1)$ in $\log\log N$. It is a refinement of that particular alternative, not a claim of the best bound among all algorithms using classical multiplication.
 \end{theorem}
 \begin{proof}
-Keep $W=\exp(\Theta(\ell\lambda))$ a sufficiently large odd primorial. Choose $X=w/(A_0\lambda)$ for a large fixed constant $A_0$ and use Lemma~\ref{lem:near-primorial} to obtain $B\asymp X$, $B|W$. Set $R=\lceil C_R\ell\lambda\rceil$. We have $m=O(\ell)$ and use Theorem~\ref{thm:opt-odd} to obtain $S=Rm=O(\ell^2\lambda)=o(w)$ bits. The entire inverse table remains $N^{o(1)}$; preparing its entries, the row-to-moment weights and the field is subpolynomial. The square-residue density is still $\exp(-\Theta(\ell/\lambda))$ by Lemma~\ref{lem:near-primorial}, so the forward, horizontal and transpose estimates in Section~\ref{sec:opt-transfer} remain $o(N/w)$, even after the restricted-form recursion. The exact prefix-count subroutine is unchanged, since it depends on $W$ rather than the chosen small-block code or width.
+Keep $W=\exp(\Theta(\ell\lambda))$ a sufficiently large odd primorial. Choose $X=w/(A_0\lambda)$ for a large fixed constant $A_0$ and use Lemma~\ref{lem:near-primorial} to obtain $B\asymp X$, $B|W$. Set $R=\lceil C_R\ell\lambda\rceil$. We have $m=O(\ell)$ and use Theorem~\ref{thm:opt-odd} to obtain $S=Rm=O(\ell^2\lambda)=o(w)$ bits. The entire inverse table remains $N^{o(1)}$; preparing its entries, the row-to-moment weights and the field is subpolynomial. The square-residue density is still $\exp(-\Theta(\ell/\lambda))$ by Lemma~\ref{lem:near-primorial}, so the forward, horizontal and transpose estimates in Section~\ref{sec:params} remain $o(N/w)$, even after the restricted-form recursion. The exact prefix-count subroutine is unchanged, since it depends on $W$ rather than the chosen small-block code or width.
 
 For heavy-block fallback, the size condition in~\eqref{eq:opt-heavy} holds because
 \[R^4\log(5B)\log(4R^2\log(5B))=O(\ell^5\lambda^5)=o(w).\] The bracket there is bounded by $O(B\lambda/w)$. Choose $A_0$ sufficiently large to make it at most $1/2$ for all sufficiently large $N$. Then $H\ll(N/B)2^{-R}$; choose $C_R$ large relative to the constant defining $W$. This makes $HW\operatorname{poly}(w)=o(N/w)$, as in the sharp case.
@@ -291,7 +324,7 @@ since $w/B=O(\lambda)$. All other work has the sharp bound or smaller. Substitut
 \end{proof}
 \noindent The wider, accurately sized CRT wheel removes an entire possible next-prime-factor loss. The increased recovery radius is needed to compensate for the wider blocks in the heavy-interval estimate. The tail calculation below explains the trade-off in this particular proof.
 
-\subsection{Which part of the improvement depends on Newton rows?}
+\subsection{Which part of the improvement depends on Newton rows?}\label{sec:general}
 \begin{theorem}[Code-independent transfer]\label{general}
 Keep the parameters and external bounds above. For each block length let $A:\F^B\to\F^S$ be a fixed binary linear map, identical across blocks, with singleton images constructible in $N^{o(1)}$ total time. Assume it separates all supports of weight at most $R$. If $\log S=o(\ell/\lambda)$, the sharp word bound holds. If additionally $S=O(\ell^2\lambda)$, the classical bound of Theorem~\ref{thm:opt-classic} holds.
 \end{theorem}
@@ -301,6 +334,7 @@ The width condition gives $S=w^{o(1)}$, $2^S=N^{o(1)}$ and $S\operatorname{poly}
 \end{proof}
 For Chen's code take $B$ distinct labels in $\mathbb F_{2^m}$ and moments of exponents $0,\ldots,2R-1$. Any $t\le 2R$ columns are independent by their first $t$ powers. The width is $2Rm$, twice that of the nonzero-label odd moments. Brute-force field construction by testing monic polynomials and potential factors costs $2^{O(m)}=N^{o(1)}$. Thus the classical improvement comes from block sizing and tail control. The Newton-specific result is the sufficiency of individual rows and their factorization of the shorter code.
 
+\subsection{A limit of the parameter argument}\label{sec:limit}
 \begin{proposition}[Restricted cost comparison]\label{proxy}
 Consider $w^{1/2}\le B\le w$, $1\le R\le w^{1/4}$, and positive fixed constants $c,C$. Impose the sufficient tail budget
 \[
@@ -309,11 +343,70 @@ Consider $w^{1/2}\le B\le w$, $1\le R\le w^{1/4}$, and positive fixed constants 
 For any binary code distinguishing all supports of size at most $R$, the classical cost expression $D=(w/B)S\ell^2$ satisfies $D=\Omega(\ell^4\lambda^2)$. The preceding moment codes attain this order for sufficiently large constants in the parameter choices.
 \end{proposition}
 \begin{proof}
-Counting weight-$R$ supports gives $S\ge\log_2\binom BR\ge R\log_2(B/R)\ge R\ell/4$. Set $z=w/(CB\lambda)>1$. Since $\log_2 z\le z$, $Rz\ge c\ell\lambda$. Substitution gives $D\ge (Cc/4)\ell^4\lambda^2$. Choosing $B$ as above makes $z$ bounded above and bounded away from one. Taking $C_R$ sufficiently large meets the budget, with $S=O(\ell^2\lambda)$.
+Counting weight-$R$ supports gives $S\ge\log_2\binom BR\ge R\log_2(B/R)\ge R\ell/4$. Set $z=w/(CB\lambda)$. The budget forces $z>1$, since otherwise its left side would be nonpositive. Since $\log_2 z\le z$, $Rz\ge c\ell\lambda$. Substitution gives $D\ge (Cc/4)\ell^4\lambda^2$. Choosing $B$ as above makes $z$ bounded above and bounded away from one. Taking $C_R$ sufficiently large meets the budget, with $S=O(\ell^2\lambda)$.
 \end{proof}
 This minimizes a cost expression used in an upper-bound proof. It gives no running-time lower bound for convolution, sparse decoding or prime enumeration. A stronger tail argument or a different organization of the restricted form can change the expression.
 
-\section{Finite recovery with extra coordinate tests}
+\section{Query complexity of Newton rows}\label{sec:queries}
+We return to the setting of Theorem~\ref{thm:indispensable}: a full Boolean cube of dimension $w$ with $N=2^w$ points, complemented labels $y$ and the moments $\mu_T$ of~\eqref{eq:highmoment}. Instead of a fixed set of rows, the rows may now be chosen adaptively, each query depending on the previous answers.
+\subsection{Adaptive recovery of two survivors is information-theoretically optimal}
+\begin{theorem}[Optimal adaptive pair recovery]\label{thm:pair}
+For $w\ge2$, if the exact weight is known to be two, an adaptive algorithm recovers the two unknown labels using at most $2w-1$ individual Newton rows. This is the minimum possible worst-case number of binary queries, even without restricting the allowed binary queries to Newton coordinates. Weight one requires $w$ bits, which is also optimal.
+\end{theorem}
+\begin{proof}
+Measure the $w$ first-degree rows to obtain $s=y^{(1)}\oplus y^{(2)}$. Since the labels are distinct, choose a coordinate $k$ with $s_k=1$. Exactly one label has bit $k$ equal to one. Its other $w-1$ bits are precisely $\mu_{\{k,j\}}$, $j\ne k$, because the other label contributes zero. The first label $z$ is thus recovered, with $z_k=1$ known, and the other is $z\oplus s$. Complement both labels to recover the original indices. For the lower bound a binary decision tree must distinguish $\binom{2^w}{2}$ possible unordered pairs. Its depth is at least $\lceil\log_2\binom{2^w}{2}\rceil=2w-1$ for $w\ge2$. The weight-one argument uses the $2^w$ possible labels. The $w=1$ exact-two case has only one state and needs no query.
+\end{proof}
+
+\subsection{When adaptive queries save a full degree layer}
+Write $Q_w(t)$ for the minimum worst-case number of individual rows in a deterministic adaptive tree on supports of size \emph{at most} $t$. The weight is unknown. Put $V(w,d)=\sum_{j=0}^d\binom wj$. Roth and Benedek~\cite[Section 2]{rb} follow the path of the zero input for an adaptive lower bound. Following a singleton instead forces one more layer at the upper end of each dyadic range.
+
+\begin{theorem}[Singleton path and the two-point threshold]\label{adapt}
+For $1\le d\le w$,
+\[
+ Q_w(2^d-1)=V(w,d).
+\]
+Also $Q_w(2)=2w$ for $w\ge 1$. In particular, when $w\ge2$, raising the bound from two to three changes the optimum from $2w$ to $1+w+\binom w2$.
+\end{theorem}
+\begin{proof}
+Use complemented labels. Consider the path of $A=\{0\}$. For every $T$ of size at most $d$ take the alternative $A_T=A\triangle D_T$, where $D_T$ is the cube from Theorem~\ref{thm:indispensable}. Since $0\in D_T$, the alternative has size $2^{|T|}-1$, including zero for $T=\varnothing$. The two inputs differ in exactly row $T$. If this row is absent on the path of $A$, both inputs take the same branches and receive the same output. Thus all $V(w,d)$ rows occur on this one path. The fixed critical set achieves equality.
+
+For the second assertion, first read parity and all $w$ singleton moments. Odd parity identifies a singleton via its bits. With even parity a zero bit vector identifies the empty support, since distinct labels have nonzero XOR. Otherwise the pair algorithm requires only $w-1$ further queries. The number of possible inputs is $1+2^w+\binom{2^w}{2}>2^{2w-1}$, proving optimality.
+\end{proof}
+For instance $Q_8(2)=16$ while $Q_8(3)=37$. The second expense already arises on one singleton path. The lower bound concerns adaptive queries of individual rows. Mixing rows arbitrarily changes the model. The program \texttt{adaptive.py} enumerates the small decision-tree optima and tests the alternatives through width eight.
+
+\paragraph{Scope of the query bound.} The pair algorithm uses a known cardinality and binary answers. The necessity proof of Theorem~\ref{thm:indispensable} concerns a fixed set of individual rows on a complete cube, whereas the lower bounds in this section allow adaptive queries. Adaptive sparse M\"obius recovery also appears in Erginbas et al.~\cite{erg}, for real-valued sparse polynomials with evaluation queries. Their measurement model differs from the parity queries here.
+\section{Formal verification}\label{sec:formal}
+The companion Lean~4 project uses a pinned Mathlib revision. The script \texttt{formal/verify.sh} rebuilds it, prints the axioms of all 274 named declarations, rejects any dependency beyond \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, and runs an executable regression test of the reference enumerator. Table~\ref{tab:lean} maps the results of this article to their Lean counterparts; the file \texttt{COVERAGE.csv} gives the complete register, including the supplement. Each Lean statement is checked only under its stated hypotheses.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{p{.27\linewidth}p{.47\linewidth}l}\toprule
+Result & Lean declarations & Scope\\\midrule
+Lemma~\ref{lem:involution} & \texttt{Binary.inv}, \texttt{Replication.expand}, \texttt{Newton.involution} & Lean\\
+Proposition~\ref{prop:opt-sparse} & \texttt{Moments.distance}, \texttt{Moments.padded}, \texttt{Transfer.oneSided} & Lean\\
+Theorem~\ref{thm:opt-odd} & \texttt{Compression.codeCorrect}, \texttt{Compression.throughRows}, \texttt{Compression.oddInjective} & core\\
+Theorem~\ref{thm:indispensable} & \texttt{Moments.fixedBound}, \texttt{Moments.fixedExact}, \texttt{Moments.layerCount} & core\\
+Lemma~\ref{lem:near-primorial} & \texttt{Wheel.near} & partial\\
+Corollary~\ref{cor:near-sharp} & \texttt{Wheel.sharp} & Lean\\
+Theorems~\ref{thm:main}, \ref{thm:opt-transfer} and~\ref{general} & \texttt{EulerParity.fromNorm}, \texttt{Syndromes.oddScan}, \texttt{Certified.exactCount}, \texttt{Growth.theta}, \texttt{TailBudget.fallback} & partial\\
+Theorem~\ref{thm:opt-classic} & \texttt{Exponent.classicalBound}, \texttt{Exponent.versusSeven} & conditional\\
+Proposition~\ref{proxy} & \texttt{Cost.count}, \texttt{Cost.proxy} & lower bound\\
+Theorem~\ref{thm:pair} & \texttt{Moments.exactOne}, \texttt{Moments.exactTwo}, \texttt{Moments.leaves} & Lean\\
+Theorem~\ref{adapt} & \texttt{Moments.threshold}, \texttt{Moments.atMostTwo} & Lean\\
+Proposition~\ref{completion} & \texttt{Coordinates.upper}, \texttt{Coordinates.lower} & Lean\\
+Reference enumerator & \texttt{Certified.unconditional} & Lean\\\bottomrule
+\end{tabular}
+\caption{Lean counterparts of the main results. ``Lean'': the statement is checked under its hypotheses. ``core'': the main construction is checked, but some details stated in the text are not (see \texttt{COVERAGE.csv}). ``partial'': some steps remain paper arguments. ``conditional'': the bound is derived from explicit cost hypotheses. ``lower bound'': the lower bound is checked; the matching upper estimate is a paper argument.}\label{tab:lean}
+\end{table}
+We describe the formal treatment of the count certificate, the parity input and the reference enumerator in more detail. The formalization computes exact counts from a recursive sieve. For a boundary $e$ it counts surviving integers in $[0,\min(e,N+1))$. Subtracting the two prefix counts gives the sum of the packet cardinalities, including at a truncated endpoint. The proof uses the bijection $(j,i)\mapsto kW+jB+i$ inside block $k$, where $W=nB$. For the moment code, \texttt{Syndromes.oddScan} derives the syndrome identity from the finite representation parity statement \texttt{Channel.parity}. The proof in \texttt{EulerParity.fromNorm} starts one step earlier. For each of the three splitting conditions, begin with the indicator of odd squares and process the split odd primes $p\le N$. At each step replace the current integer coefficient function $f$ by
+\[
+ f(u)+2\sum_{\substack{1\le e\le N\\ p^e\mid u}} f(u/p^e).
+\]
+The three resulting functions have sum equal to three times the initial function plus twice the total representation count, by the ideal counts and Euler factors in Harvey~\cite[Section 2]{harvey}. This integer identity is the explicit hypothesis \texttt{EulerParity.normCount}. Lean proves that after subtracting the initial terms and halving, each step contributes modulo two just the initial square coefficients at $u/p^e$. The splitting classes count each odd prime once or three times, giving the required parity. The ideal counts themselves remain external. The proof removes the pair $(a,e)=(1,1)$, treats $2$ separately, subtracts the small-prime terms and assigns each remaining contribution to the unique source block of its prime. The formal sums specify the values of the arrays. Their direct evaluation would have a different cost from the fast implementation. Given $W\le 8\lfloor\sqrt N\rfloor$, Lean derives the forward ordering of the large-prime corrections.
+
+A separate executable reference algorithm proposes the raw quadratic-form parity at odd positions and includes $2$ explicitly. It accepts a block if its proposed cardinality agrees with the sieve count and every proposed position survives the sieve. Otherwise it returns the sieved block. A subset of a finite set with the same cardinality is the whole set, so this procedure works for arbitrary proposals. The reference algorithm uses direct sieve checks throughout. Its correctness theorem gives no fast running-time guarantee.
+
+Lean also proves a conditional $\Theta(N/\lfloor\log_2 N\rfloor)$ bound from the component estimates, the heavy-block tail, a fallback budget and a printing lower bound. For the classical variant, \texttt{Exponent.classicalBound} constructs the block size and bounds the rounded moment width with $\ell=\log w$. It takes the recursion depth, the aggregate size per level, the classical cost per level and a bound on the remaining work as hypotheses. The comparison $\ell^4(\log\ell)^2=o(\ell^7)$ is formalized in \texttt{Exponent.versusSeven}. The modules \texttt{CarrySum} and \texttt{TailBudget} check the weighted convolution identity and the fallback inequalities under the stated input estimates. The complete asymptotic analysis remains a paper proof. In particular, the cited uniform convolution compiler, its gate count and the asymptotic batch counting estimate are external inputs. The finite code uses fixed-width fields and a different bucket implementation (Section~\ref{sec:completion}). Uniform complexity, novelty and performance outside the tested ranges remain separate questions.
+\section{Finite implementation and experiments}\label{sec:experiments}
+\subsection{Finite recovery with extra coordinate tests}\label{sec:completion}
 The asymptotic method certifies a tentative list with an independent count. At finite scales one can complete a deficient measurement matrix instead. This uses the information-set construction from linear coding theory~\cite{hall}.
 
 \begin{proposition}[Exact coordinate budget]\label{completion}
@@ -331,7 +424,7 @@ In the counting implementation put $f(u)=\lfloor T\log_2 u\rfloor$. For a produc
 \]
 no divisor of $m$ can contribute to an excess count. The native implementation exploits this inequality after factoring $m$ and before listing its squarefree divisors. Supplementary Section~\ref{supp:sec:standalone} gives the bucket proof, including the range of the transition table.
 
-\section{Reproducible finite comparisons}
+\subsection{Reproducible finite comparisons}\label{sec:comparisons}
 The following runs use a Xeon Platinum 8370C in a shared environment. The script \texttt{matched.py} rotates five methods over three repetitions per limit. Each entry is a median elapsed time in milliseconds. Each method materializes the complete sorted list. Comparison with a separate reference list is outside the timer. The sieve control uses the same bytearray sieve that supplies the initial seed. It is an internal baseline. No result here compares with the official \texttt{primesieve} library.
 \begin{table}[htbp]\centering
 \begin{tabular}{lrr}\toprule
@@ -350,18 +443,10 @@ At the larger limit, the native path pruned 429,381 of 687,341 correction intege
 \paragraph{Finite circuit experiment.}
 The script \texttt{circuit.py} compiles a data-independent addition and multiplication schedule over $\F$ and evaluates it over $\mathbb F_{2^{16}}$ inside the two-dimensional engine. For equal power-of-two lengths $n$, Karatsuba uses $3^{\log_2 n}$ multiplication gates by splitting each polynomial in half and recovering the cross term from three products. The schedule for $n=512$ had 19,683 multiplication gates among 133,687 total gates. On the interval through 4094, the integrated run matched all 564 primes, with two accepted blocks and six fallbacks. This tests gate reuse and scalar extension. Its recurrence is slower than the uniform circuit required by the sharp theorem.
 
-\section{Conclusions and limitations}
+\section{Conclusions, limitations and open problems}\label{sec:limits}
 Individual Newton rows fit the arithmetic budget even before moment compression. The shorter moment code halves the nominal field-symbol count relative to the Vandermonde code. The improvement in the classical bound persists for both codes and the restricted cost comparison identifies a limit of this parameter argument. At finite scales, the rank deficit gives an exact price for completing an arbitrary binary state. Measuring this price separately exposes how much work is being done by trial division.
 
-The Lean project verifies sparse recovery, the adaptive optima, the sharp wheel constant, the count certificate and the coordinate budget. The formalization computes exact counts from a recursive sieve. For a boundary $e$ it counts surviving integers in $[0,\min(e,N+1))$. Subtracting the two prefix counts gives the sum of the packet cardinalities, including at a truncated endpoint. The proof uses the bijection $(j,i)\mapsto kW+jB+i$ inside block $k$, where $W=nB$. For the moment code, \texttt{Syndromes.oddScan} derives the syndrome identity from the finite representation parity statement \texttt{Channel.parity}. The proof in \texttt{EulerParity.fromNorm} starts one step earlier. For each of the three splitting conditions, begin with the indicator of odd squares and process the split odd primes $p\le N$. At each step replace the current integer coefficient function $f$ by
-\[
- f(u)+2\sum_{\substack{1\le e\le N\\ p^e\mid u}} f(u/p^e).
-\]
-The three resulting functions have sum equal to three times the initial function plus twice the total representation count, by the ideal counts and Euler factors in Harvey~\cite[Section 2]{harvey}. This integer identity is the explicit hypothesis \texttt{EulerParity.normCount}. Lean proves that after subtracting the initial terms and halving, each step contributes modulo two just the initial square coefficients at $u/p^e$. The splitting classes count each odd prime once or three times, giving the required parity. The ideal counts themselves remain external. The proof removes the pair $(a,e)=(1,1)$, treats $2$ separately, subtracts the small-prime terms and assigns each remaining contribution to the unique source block of its prime. The formal sums specify the values of the arrays. Their direct evaluation would have a different cost from the fast implementation. Given $W\le 8\lfloor\sqrt N\rfloor$, Lean derives the forward ordering of the large-prime corrections.
-
-A separate executable reference algorithm proposes the raw quadratic-form parity at odd positions and includes $2$ explicitly. It accepts a block if its proposed cardinality agrees with the sieve count and every proposed position survives the sieve. Otherwise it returns the sieved block. A subset of a finite set with the same cardinality is the whole set, so this procedure works for arbitrary proposals. The reference algorithm uses direct sieve checks throughout. Its correctness theorem gives no fast running-time guarantee.
-
-Lean also proves a conditional $\Theta(N/\lfloor\log_2 N\rfloor)$ bound from the component estimates, the heavy-block tail, a fallback budget and a printing lower bound. For the classical variant, \texttt{Exponent.classicalBound} constructs the block size and bounds the rounded moment width with $\ell=\log w$. It takes the recursion depth, the aggregate size per level, the classical cost per level and a bound on the remaining work as hypotheses. The comparison $\ell^4(\log\ell)^2=o(\ell^7)$ is formalized in \texttt{Exponent.versusSeven}. The modules \texttt{CarrySum} and \texttt{TailBudget} check the weighted convolution identity and the fallback inequalities under the stated input estimates. The complete asymptotic analysis remains a paper proof. In particular, the cited uniform convolution compiler, its gate count and the asymptotic batch counting estimate are external inputs. The finite code uses fixed-width fields and a different bucket implementation. Uniform complexity, novelty and performance outside the tested ranges remain separate questions.
+The transfer results inherit the hypotheses of recent preprints, summarized in Table~\ref{tab:dependencies}. The sharp bound also depends on the circuit size bound of~\cite{openaifft} and on a construction-time bound that Chen sketches but does not prove; the classical refinement uses neither. The complete word-RAM analysis is a paper proof (Section~\ref{sec:formal}), and the finite implementation does not run at the asymptotic bound. Open problems include a formal treatment of the asymptotic cost analysis, a finite implementation that benefits from the sparse measurements, and the density of the odd support of the transformed prime sequence (Conjecture~\ref{supp:conj:density}). For the last problem the supplement reduces the conjecture to cancellation in an explicit signed sum and shows that a uniform second-moment bound would suffice.
 
 \paragraph{Computational materials.}
 The accompanying Lean source, verification register and timing records distinguish kernel-checked lemmas, finite tests and arguments proved on paper. The binary measurements in Section~\ref{sec:optimal} concern local blocks. Supplementary Sections~\ref{supp:sec:coordinates}--\ref{supp:sec:rankglobal} treat the global transform.
@@ -381,7 +466,8 @@ OpenAI ChatGPT and Codex assisted with mathematical derivations and proof drafts
 \bibitem{harvey} D. Harvey, \emph{Faster enumeration of primes}, preprint, 2026. \href{https://arxiv.org/abs/2606.22851}{arXiv:2606.22851}.
 \bibitem{march} T. Nersissian, \emph{Rule 30 Exact Binomial--Lucas Lifting: From Boolean Logic to Integer Coefficients, Stirling Transfer, and Support-Set Algebra}, preprint, 2026. \href{https://doi.org/10.5281/zenodo.18921456}{doi:10.5281/zenodo.18921456}.
 \bibitem{u1} T. Nersissian, \emph{The Support-Set Calculus and the Algebra of Dyadic Blocks}, 2026. \href{https://doi.org/10.5281/zenodo.22747739}{doi:10.5281/zenodo.22747739}.
-\bibitem{chen2026} X. Chen, \emph{Enumerating the First $k$ Primes in Deterministic $O(k)$ Time}, preprint, 3 December 2026. \url{https://arxiv.org/abs/2612.05929}.
+\bibitem{chen2026} X. Chen, \emph{Enumerating the First $k$ Primes in Deterministic $O(k)$ Time}, preprint, version 1, 3 December 2026. \url{https://arxiv.org/abs/2612.05929v1}.
+\bibitem{openaifft} OpenAI, \emph{The logarithmic exponent of finite Fourier transforms}, preprint, 24 November 2026. Cited as reference [9] in~\cite{chen2026}. \url{https://github.com/openai/math/blob/main/preprints/The-logarithmic-exponent-of-finite-Fourier-transforms-November-24-2026/paper.pdf}.
 \bibitem{yeye} Z. Ye and X. Ye, \emph{Deterministic Enumeration of Primes in Linear Bit Time on Multitape Turing Machines}, preprint, 7 December 2026. \url{https://arxiv.org/abs/2612.11356}.
 \bibitem{aks} M. Agrawal, N. Kayal and N. Saxena, PRIMES is in P, \emph{Ann. of Math.} 160 (2004), 781--793.
 \bibitem{cantor} D. G. Cantor and E. Kaltofen, On fast multiplication of polynomials over arbitrary algebras, \emph{Acta Informatica} 28 (1991), 693--701.

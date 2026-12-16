@@ -1,4 +1,4 @@
-"""Standalone certificate for Proposition 6.2. Python 3 standard library only."""
+"""Standalone certificate for Proposition S8.2 of the supplement. Python 3 standard library only."""
 from itertools import combinations
 from math import isqrt, comb
 

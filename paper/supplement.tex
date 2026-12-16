@@ -6,9 +6,9 @@
 {\LARGE\bfseries Technical supplement\par}
 \end{center}
 \section{Reading guide}
-The arithmetic proof is in Sections 3--6 of the article. The supplement covers the structure of the infinite sequence, the evolution of finite sieve states, and the details of the implementations. Sections S2--S11 and S16--S19 retain the numbering of the earlier research edition for comparison with its experimental records. Its Sections 12--15 are now part of the article. Historical timing tables use their original hardware and code. Section 8 of the article reports the new controlled runs.
+The arithmetic proof is in Sections~\ref{sec:optimal}--\ref{sec:opt-transfer} of the article. The supplement covers the structure of the infinite sequence, the evolution of finite sieve states, and the details of the implementations. Sections S2--S11 and S16--S19 retain the numbering of the earlier research edition for comparison with its experimental records. Its Sections 12--15 are now part of the article. Historical timing tables use their original hardware and code. Section~\ref{sec:comparisons} of the article reports the new controlled runs.
 
-The labels U1, U2 and U5 refer respectively to the support calculus~\cite{u1}, diagonal periods~\cite{u2} and decimation bounds~\cite{u5}.
+The labels U1, U2 and U5 refer respectively to the support calculus~\cite{u1}, diagonal periods~\cite{u2} and decimation bounds~\cite{u5}. U7 denotes the present article and its accompanying implementation.
 \paragraph{Role of cellular automata.} The Boolean zeta transform links the two problems at the level of coordinates. The prime-generating procedures require divisibility information or quadratic-form parity. No claim follows about primality from a local cellular rule. The wheel spectrum uses the Fourier transform of the indicator of units, a Ramanujan sum. The squarefree assumption makes every nonprimitive frequency vanish in characteristic two. The rank results concern binary linear spans of subsequences. Automaticity in the finite-prefix state-count sense is a different measure~\cite{automatic,dubbe}.
 
 \paragraph{Notation.} The main article defines the sparse Newton code, a packed list of high-index coefficients, and its odd-moment compression. In Section~\ref{supp:sec:standalone}, $B$ is a small-block width, $W=BJ$ is the arithmetic stride, and $\omega_{q,t}$ is the syndrome of the singleton at offset $t$ in block $q$. All reported fallback counts refer to the specific capacities and contexts of each experiment.
@@ -514,7 +514,7 @@ $N$&Even ones&Odd ones&Odd density\\\midrule
 \end{tabular}
 \caption{Counts in $[0,N)$; densities among the $N/2$ odd indices. Even density is identically $1/2$ for the tabulated powers of two.}
 \end{table}
-\begin{conjecture}The natural density of the odd support among odd indices exists and is $1/2$, i.e. $\lim_{N\to\infty}N^{-1}\sum_{k=0}^{N-1}b(2k+1)=1/2$, with the sum here in the integers.\end{conjecture}
+\begin{conjecture}\label{supp:conj:density}The natural density of the odd support among odd indices exists and is $1/2$, i.e. $\lim_{N\to\infty}N^{-1}\sum_{k=0}^{N-1}b(2k+1)=1/2$, with the sum here in the integers.\end{conjecture}
 The finite counts are compatible with this conjecture but do not establish it, even along powers of two.
 
 \paragraph{An exact cancellation criterion.}
@@ -816,7 +816,7 @@ The reduction is arithmetic rather than a peculiarity of a particular coordinate
 For the eight-lane packet, we exhaustively evaluated all subsets of the sixteen Newton rows, retaining a row set precisely when its syndromes are injective on the prescribed low-weight domain. This is a small exact finite computation, not a statistical fit to observed primes. A separate exact-weight column assumes that the decoder is supplied the integer Hamming weight as side information, whose storage or computation cost is not included in the row count.
 \begin{table}[htbp]\centering\small
 \caption{Minimum number of individual Newton rows for the original eight-lane wheel. Examples refer to the 16-cell embedding, not absolute indices.}\label{supp:tab:sparserows}
-\begin{tabular}{rrrrl}\toprule
+\begin{tabular}{rrrl}\toprule
 Maximum weight $s$ & Rows & With exact weight & Row-set example (without weight)\\\midrule
 1&4&3&$7,9,11,14$\\
 2&7&6&$0,3,7,8,11,13,14$\\
@@ -850,7 +850,7 @@ $10^9$&50,847,534&33,333,334&18,136,708&45.59\\\bottomrule
 \begin{figure}[htbp]\centering\includegraphics[width=.93\linewidth]{adaptive_payload}
 \caption{Exact state-payload reduction at one billion integers. The compact stream is lossless, and all 50,847,534 prime numbers were reproduced. The reduction is relative to the original fixed eight-bit Newton packets, not to an optimally packed identical larger wheel.}\label{supp:fig:adaptivepayload}
 \end{figure}
-The direct compact prototype incurs overhead for reading and updating variable-bit fields. At $10^8$, three completed matched trials give the following median times; the benchmark includes generation of complete lists but excludes the common small-prime list construction. These unpinned trials were executed on the same processor model as the earlier experiments but are not directly comparable to the prior pinned measurements. The attempted timing sweep at $10^9$ was interrupted after a correctness run and some timed trials; no median is quoted for that sweep.
+The direct compact prototype incurs overhead for reading and updating variable-bit fields. At $10^6$, $10^7$ and $10^8$, three completed matched trials per method give the median times in Table~\ref{supp:tab:adaptivebench}; the benchmark includes generation of complete lists but excludes the common small-prime list construction. These unpinned trials were executed on the same processor model as the earlier experiments but are not directly comparable to the prior pinned measurements. The attempted timing sweep at $10^9$ was interrupted after a correctness run and some timed trials; no median is quoted for that sweep.
 \begin{table}[htbp]\centering\small
 \caption{Matched local timings in milliseconds. Three complete trials per method at each displayed bound; no comparison against official primesieve.}\label{supp:tab:adaptivebench}
 \begin{tabular}{rrrr}\toprule
@@ -1096,7 +1096,7 @@ The complete generator \texttt{bulk\_newton.py} starts with an ordinary sieve on
 Table~\ref{supp:tab:standalone-runs} gives completed runs with the logarithmic-bucket oracle, followed by full comparison of each output list against an independent reference. The residue engine uses a known modulo-105 context, with 24 selected Newton bits on each packet when $R=4$ and the lane-restricted transform is full rank. This is lossless without a sparsity assumption on those lanes. The smaller two-dimensional test deliberately uses the sparse individual-row code with $B=15,R=3$; heavy blocks exercise the fallback rather than hiding it. Its padded endpoint is $65549$, and the displayed prime count is for the original requested limit.
 \begin{table}[htbp]
 \centering\small
-\begin{tabular}{lrrrr}\toprule
+\begin{tabular}{lrrr}\toprule
 Requested inclusive limit & $2^{16}-1$ & $2^{20}-1$ & $2^{22}-1$\\\midrule
 Prime count & 6542 & 82025 & 295947\\
 Arithmetic engine & 2D grouped & Carryless & Carryless\\
@@ -1113,7 +1113,7 @@ Total time (ms) & 2007 & 2326 & 9060\\\bottomrule
 
 The test suite checks 1000 certified bucket evaluations against exact integer powers, 120 GMP and 120 carryless products against direct convolution, three modular products against exact ordinary products, 262 independently counted boundaries, 42 small complete generator configurations and eight end-to-end two-dimensional configurations. The field-specific suite tests 40 field products, 80 geometric evaluation/interpolation round trips and 36 signed rectangular cases for each horizontal backend, including both fixed and alternating weights. The grouped two-dimensional run at $2^{16}-1$ executed 68255 horizontal field products and 1065 vertical inverse transforms. These counts establish that the transform path was actually exercised; they do not imply that it is faster than a sieve.
 
-To compare arithmetic kernels without mixing oracle differences, we ran the older direct pair prototype, the carryless backend and the GMP-packed backend with the same $B=105,R=4$, same certification block size, same Meissel--Lehmer control, same upper bound $2^{20}-1$, and identical explicit prime-list output. We also ran the new standalone batch count path. Three interleaved repetitions were completed per method. The median wall times were respectively 417.4, 496.9, 1204.1 and 2746.2 ms. The raw timing ranges are broad; the new carryless engine is substantially faster than the GMP-packed alternative on this test but does not demonstrate a repeatable advantage over the original direct loop at the tested size. The count polynomial and boundary corrections dominate the full batch path. This is an arithmetic and correctness milestone, not a new speed record.
+To compare arithmetic kernels without mixing oracle differences, we ran the older direct pair prototype, the carryless backend and the GMP-packed backend with the same $B=105,R=4$, same certification block size, same Meissel--Lehmer control, same upper bound $2^{20}-1$, and identical explicit prime-list output. We also ran the new standalone batch count path. Three interleaved repetitions were completed per method. The median wall times were respectively 417.4, 496.9, 1204.1 and 2746.2 ms. The raw timing ranges are broad; the new carryless engine is substantially faster than the GMP-packed alternative on this test, but its median is about 19 percent slower than the original direct loop at the tested size (496.9 versus 417.4 ms). The count polynomial and boundary corrections dominate the full batch path. This is an arithmetic and correctness milestone, not a new speed record.
 \begin{figure}[htbp]
  \centering\includegraphics[width=.94\linewidth]{standalone_bench.pdf}
  \caption{Matched finite enumeration experiment at $2^{20}-1$. Bars denote medians of three complete runs; whiskers show the observed minimum and maximum. The first three methods share the same count oracle. The last bar includes independent logarithmic-bucket batch counting. All outputs were checked in full.}\label{supp:fig:standalonebench}
@@ -1158,7 +1158,7 @@ At $2^{20}-1$, the unrestricted raw 29-bit sparse code and the 20-bit wheel-rest
 The recorded v1.8 finite verification includes 521,812 light-support codebook entries across the tested block sizes and radii, 622,128 one-sided certificate tests, 2700 direct Newton-to-odd-moment factorization tests, 1104 initial prime-limit configurations (including small seed-only cases), 60,320 wheel-context state tests, 1360 additional wheel-context configurations, and 11,002 independent count checks. The exact wheel-sizing certificate was checked on 102,501 integer targets, including randomly selected targets with hundreds of bits. The maximum finite direct experiment verifies every prime through $2^{24}-1$, with zero fallback after the initial seed in the full-rank context. None of these checks is a substitute for the arithmetic complexity arguments.
 
 
-\paragraph{Final-edition checks.} In addition to the preserved historical logs, \texttt{verify\_final.py} verifies the carry-aware channel identity against direct pair aggregation in 1,500 deterministic random configurations (ten block sizes, three sparse radii, both codes), and reproduces the worked example in Section 4 of the main article. It independently reruns the full-rank quadratic prototype through $2^{20}-1$, checking all 82,025 primes, with 128 exact large-block certificates and no fallback. These tests are separate from the asymptotic argument. The finite Python code uses integer arithmetic and the Meissel--Lehmer count, not the uniform circuit or batch count of the main theorem.
+\paragraph{Final-edition checks.} In addition to the preserved historical logs, \texttt{verify\_final.py} verifies the carry-aware channel identity against direct pair aggregation in 1,500 deterministic random configurations (ten block sizes, three sparse radii, both codes), and reproduces the worked example in Section~\ref{sec:arith} of the main article. It independently reruns the full-rank quadratic prototype through $2^{20}-1$, checking all 82,025 primes, with 128 exact large-block certificates and no fallback. These tests are separate from the asymptotic argument. The finite Python code uses integer arithmetic and the Meissel--Lehmer count, not the uniform circuit or batch count of the main theorem.
 
 \FloatBarrier
 
@@ -1262,7 +1262,7 @@ To isolate phase transport and mask fusion from allocation and list emission, we
 \FloatBarrier
 
 
-\section{Certified-prefix parallel enumeration and a state-of-the-art control}\label{supp:sec:prefixfast}
+\section{Certified-prefix parallel enumeration and the state of the art}\label{supp:sec:prefixfast}
 
 The preceding implementation kept the arithmetic marking kernel separate from the final Newton transform. This revision asks a narrower engineering question: can the same exact support algebra improve the construction and output of a conventional segmented sieve, without charging the prime-list benchmark for an unrequested transform? The new kernel extends the CRT factor tables, uses a direct SIMD compactor, and permits each independent interval to reserve its exact output addresses. It also implements an optional overflow-turn marking kernel motivated by the current public primesieve release. These are improvements to the practical baseline, not a claim that the Newton change of basis changes the asymptotic complexity of Eratosthenes.
 
@@ -1273,7 +1273,7 @@ The seven factors through 73 in the previous kernel cover 18 odd sieving primes 
 \quad\hbox{to}\quad
 8\prod_{7\le p\le199}(1-p^{-1})=3.1168392\ldots,
 \]
-where both products are over primes. This is a 17.6 percent reduction in the mean surviving context, not a corresponding guarantee about runtime. No joint table is expanded: the 20 factor periods sum to 336,086 bytes before padding. At a 44 KiB marking segment, their actual padded payload is 1,238,038 bytes. The earlier 32 KiB context tables occupied 320,511 bytes. Nine measured constructions gave median setup costs of 2.558 ms and 1.337 ms, respectively, excluding the common static tables; both are excluded from the warm-table timing comparisons below. The memory trade-off matters for small bounds and for other cache hierarchies. Figure~\ref{supp:fig:v17tune} reports the complete selected overflow tuning sweep.
+where both products are over primes. This is a 17.6 percent reduction in the mean surviving context, not a corresponding guarantee about runtime. No joint table is expanded: the 20 factor periods sum to 336,086 bytes before padding. At a 44 KiB marking segment, their actual padded payload is 1,238,038 bytes: each table is extended by one segment, and each of the 13 added tables, for the primes from 79 to 199, carries an additional 64-byte tail. The earlier 32 KiB context tables occupied 320,511 bytes. Nine measured constructions gave median setup costs of 2.558 ms and 1.337 ms, respectively, excluding the common static tables; both are excluded from the warm-table timing comparisons below. The memory trade-off matters for small bounds and for other cache hierarchies. Figure~\ref{supp:fig:v17tune} reports the complete selected overflow tuning sweep.
 
 \begin{figure}[htbp]
 \centering\includegraphics[width=.72\linewidth]{v17_tuning.pdf}

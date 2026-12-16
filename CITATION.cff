@@ -6,6 +6,8 @@ authors:
   - family-names: Nersissian
     given-names: Tigran
     orcid: "https://orcid.org/0009-0001-8755-7412"
+  - family-names: Rabahi
+    given-names: Zacharie
 version: "5.0"
 keywords:
   - prime enumeration

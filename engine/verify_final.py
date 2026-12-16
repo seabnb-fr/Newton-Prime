@@ -5,7 +5,7 @@ These are not tests of the imported asymptotically fast convolution circuit.
 from collections import defaultdict, Counter
 from math import isqrt, comb
 from random import Random
-from optimal_newton import row_system, odd_system, make_table, reference, LegendreCount, generate
+from finite_newton import row_system, odd_system, make_table, reference, LegendreCount, generate
 
 def poly_xor(a,b):
     z=0

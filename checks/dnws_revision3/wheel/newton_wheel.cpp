@@ -8,7 +8,7 @@
 #include <iostream>
 #include <numeric>
 #include <memory>
-#include <immintrin.h>
+#include "../../u7_portability.h"
 #include <stdexcept>
 #include <vector>
 namespace baseline {
